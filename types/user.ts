@@ -20,6 +20,7 @@ export interface User {
   coachId?: string; // ID of the coach
   token?: string; // Access token for athletes
   tokenExpiry?: number; // Token expiry timestamp
+  impersonating?: boolean; // Admin belépett egy másik felhasználóként
 }
 
 export interface UserSession {

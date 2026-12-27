@@ -47,15 +47,51 @@ function requestHostname(value) {
   try { return new URL(value).hostname; } catch { return ''; }
 }
 
-function allowLocalUserSwitch(req, res, next) {
-  if (process.env.NODE_ENV === 'production' && process.env.DEV_USER_SWITCH !== '1') {
-    return res.status(404).json({ error: 'Not found' });
-  }
+function isAdminRole(role) {
+  return String(role || '').toUpperCase() === 'ADMIN';
+}
+
+function isLocalSwitchRequest(req) {
+  if (process.env.NODE_ENV === 'production' && process.env.DEV_USER_SWITCH !== '1') return false;
   const remote = req.socket?.remoteAddress || req.ip;
-  if (!isLoopbackAddress(remote)) return res.status(404).json({ error: 'Not found' });
+  if (!isLoopbackAddress(remote)) return false;
   const originHost = requestHostname(req.headers.origin) || requestHostname(req.headers.referer);
-  if (originHost && !isLoopbackAddress(originHost)) return res.status(404).json({ error: 'Not found' });
-  next();
+  if (originHost && !isLoopbackAddress(originHost)) return false;
+  return true;
+}
+
+async function canSwitchUsers(req) {
+  if (isAdminRole(req.user?.role)) return true;
+  if (req.impersonator) {
+    if (req.impersonator === 'dev-admin') return true;
+    const admin = await prisma.user.findUnique({ where: { id: String(req.impersonator) } });
+    if (admin && isAdminRole(admin.role)) return true;
+  }
+  return isLocalSwitchRequest(req);
+}
+
+async function allowUserSwitch(req, res, next) {
+  try {
+    if (await canSwitchUsers(req)) return next();
+  } catch (err) {
+    console.error('allowUserSwitch', err);
+  }
+  return res.status(404).json({ error: 'Not found' });
+}
+
+function signUserToken(user, impersonator) {
+  const payload = { sub: user.id, role: user.role };
+  if (impersonator && String(user.id) !== String(impersonator)) {
+    payload.impersonator = String(impersonator);
+  }
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+}
+
+function frontendUserWithSwitch(user, impersonator) {
+  return {
+    ...toFrontendUser(user),
+    impersonating: Boolean(impersonator && String(user.id) !== String(impersonator)),
+  };
 }
 
 function localAdminUser() {
@@ -80,11 +116,13 @@ const authenticate = async (req, res, next) => {
     if (!userId) return res.status(401).json({ error: 'Invalid token: missing user ID' });
     if (userId === 'dev-admin') {
       req.user = localAdminUser();
+      req.impersonator = payload.impersonator ? String(payload.impersonator) : null;
       return next();
     }
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) return res.status(401).json({ error: 'User not found' });
     req.user = { ...user, id: String(user.id), role: user.role };
+    req.impersonator = payload.impersonator ? String(payload.impersonator) : null;
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Invalid token' });
@@ -227,7 +265,7 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 app.get('/api/auth/me', authenticate, (req, res) => {
-  res.json(toFrontendUser(req.user));
+  res.json(frontendUserWithSwitch(req.user, req.impersonator));
 });
 
 app.get('/api/translations', async (req, res) => {
@@ -331,7 +369,7 @@ app.post('/api/me/change-password', authenticate, async (req, res) => {
   }
 });
 
-app.get('/api/dev/switch-users', authenticate, allowLocalUserSwitch, async (_req, res) => {
+app.get('/api/dev/switch-users', authenticate, allowUserSwitch, async (_req, res) => {
   try {
     const admin = localAdminUser();
     const users = await prisma.user.findMany({
@@ -357,14 +395,16 @@ app.get('/api/dev/switch-users', authenticate, allowLocalUserSwitch, async (_req
   }
 });
 
-app.post('/api/dev/switch-user', authenticate, allowLocalUserSwitch, async (req, res) => {
+app.post('/api/dev/switch-user', authenticate, allowUserSwitch, async (req, res) => {
   const userId = String(req.body?.userId || '');
   if (!userId) return res.status(400).json({ error: 'Felhasználó szükséges.' });
   try {
     const user = userId === 'dev-admin' ? localAdminUser() : await prisma.user.findUnique({ where: { id: userId } });
     if (!user) return res.status(404).json({ error: 'Felhasználó nem található.' });
-    const token = jwt.sign({ sub: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, user: toFrontendUser(user) });
+    const originAdminId = isAdminRole(req.user.role) ? String(req.user.id) : (req.impersonator || null);
+    const impersonator = originAdminId && !isAdminRole(user.role) ? originAdminId : null;
+    const token = signUserToken(user, impersonator);
+    res.json({ token, user: frontendUserWithSwitch(user, impersonator) });
   } catch (err) {
     res.status(500).json({ error: 'A felhasználóváltás nem sikerült.' });
   }

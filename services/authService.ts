@@ -157,6 +157,7 @@ export const authService = {
     if (role === 'COACH') user.role = 'coach';
     if (role === 'ATHLETE') user.role = 'athlete';
     if (role === 'ORGANIZER') user.role = 'organizer';
+    user.impersonating = Boolean(user.impersonating);
     const session: UserSession = { user, isAuthenticated: true };
     authService.setAuthToken(data.token);
     authService.setCurrentSession(session);
@@ -179,6 +180,7 @@ export const authService = {
       else if (r === 'COACH') user.role = 'coach';
       else if (r === 'ATHLETE') user.role = 'athlete';
       else if (r === 'ORGANIZER') user.role = 'organizer';
+      user.impersonating = Boolean(user.impersonating);
       const session: UserSession = { user, isAuthenticated: true };
       authService.setCurrentSession(session);
       return session;

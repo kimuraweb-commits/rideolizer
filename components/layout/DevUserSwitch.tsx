@@ -20,6 +20,10 @@ export function isLocalTestHost(): boolean {
   return host === 'localhost' || host === '127.0.0.1' || host === '::1';
 }
 
+export function canUseUserSwitch(session: UserSession): boolean {
+  return isLocalTestHost() || isAdmin(session.user.role) || Boolean(session.user.impersonating);
+}
+
 export const DevUserSwitch: React.FC<{
   session: UserSession;
   onShowProfile?: () => void;
@@ -32,8 +36,10 @@ export const DevUserSwitch: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const enabled = canUseUserSwitch(session);
+
   useEffect(() => {
-    if (!isLocalTestHost()) return;
+    if (!enabled) return;
     let cancelled = false;
     let tries = 0;
     let timer = 0;
@@ -60,7 +66,7 @@ export const DevUserSwitch: React.FC<{
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [session.user.id]);
+  }, [session.user.id, enabled]);
 
   useEffect(() => {
     const onPointer = (event: MouseEvent) => {
@@ -69,8 +75,6 @@ export const DevUserSwitch: React.FC<{
     document.addEventListener('mousedown', onPointer);
     return () => document.removeEventListener('mousedown', onPointer);
   }, []);
-
-  const enabled = isLocalTestHost();
 
   const switchTo = async (userId: string) => {
     if (userId === session.user.id || busyId) return;
@@ -129,6 +133,11 @@ export const DevUserSwitch: React.FC<{
           >
             Profil
           </button>
+          {session.user.impersonating && (
+            <p className="px-3 py-1 text-[11px] font-black uppercase tracking-wide text-[#b42318]">
+              Admin váltás aktív
+            </p>
+          )}
           {ROLE_ORDER.map((role) => {
             const group = users.filter((user) => user.role === role);
             if (!group.length) return null;
