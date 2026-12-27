@@ -39,8 +39,19 @@ export function advanceDistanceM(
   gradePct = gradeAt(route, distanceM)
 ): { distanceM: number; speedKmh: number; gradePct: number } {
   const speedKmh = estimateSpeedKmh(powerW, weightKg, gradePct);
-  const next = Math.min(route.distanceM, distanceM + (speedKmh / 3.6) * Math.max(0, dtSec));
-  return { distanceM: next, speedKmh, gradePct };
+  return advanceBySpeed(distanceM, route, speedKmh, dtSec, gradePct);
+}
+
+export function advanceBySpeed(
+  distanceM: number,
+  route: GpxRoute,
+  speedKmh: number,
+  dtSec: number,
+  gradePct = gradeAt(route, distanceM)
+): { distanceM: number; speedKmh: number; gradePct: number } {
+  const speed = Math.max(0, speedKmh);
+  const next = Math.min(route.distanceM, distanceM + (speed / 3.6) * Math.max(0, dtSec));
+  return { distanceM: next, speedKmh: speed, gradePct };
 }
 
 export function median(values: number[]): number {

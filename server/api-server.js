@@ -571,6 +571,7 @@ app.get('/api/group-workouts', authenticate, requireRole('ADMIN', 'ORGANIZER', '
     const visible = await riderWhere(prisma, req.user);
     const where = {
       ...(kidId ? { kidId } : visible.id ? { kidId: visible.id } : {}),
+      OR: [{ eventId: null }, { NOT: { eventId: { startsWith: 'teszt_' } } }],
     };
     const rows = await prisma.groupWorkoutFile.findMany({
       where,
@@ -592,6 +593,7 @@ app.get('/api/group-workouts', authenticate, requireRole('ADMIN', 'ORGANIZER', '
       maxHrReached: r.maxHrReached,
       track: r.track,
       workoutPlan: r.workoutPlan,
+      eventId: r.eventId,
       hasTcx: Boolean(r.tcxContent),
       createdAt: r.createdAt,
     })));
@@ -645,6 +647,9 @@ app.post('/api/group-workouts', authenticate, requireRole('ADMIN', 'ORGANIZER', 
   try {
     const w = req.body || {};
     if (!w.kidId) return res.status(400).json({ error: 'kidId kötelező.' });
+    if (String(w.eventId || '').startsWith('teszt_')) {
+      return res.status(400).json({ error: 'A tesztmenet nem menthető.' });
+    }
     let kid = await prisma.groupKid.findFirst({ where: { id: w.kidId, ...(await riderWhere(prisma, req.user)) } });
     if (!kid && (await canSeeRider(prisma, req.user, w.kidId))) {
       kid = await prisma.groupKid.findFirst({ where: { id: w.kidId } });

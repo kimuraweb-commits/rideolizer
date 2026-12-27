@@ -237,12 +237,15 @@ function mountTrainingApi(app, { prisma, authenticate, jwt, jwtSecret }) {
       }
       const hours = Math.min(24 * 14, Math.max(1, Number(req.body?.hours) || 48));
       const token = crypto.randomBytes(24).toString('hex');
+      const expiresAt = room.startMode === 'day'
+        ? new Date(new Date(room.scheduledAt).getTime() + 24 * 3600 * 1000)
+        : new Date(Date.now() + hours * 3600 * 1000);
       const row = await prisma.trainingRoomToken.create({
         data: {
           roomId: room.id,
           token,
           createdBy: req.user.id,
-          expiresAt: new Date(Date.now() + hours * 3600 * 1000),
+          expiresAt,
         },
       });
       res.json({
@@ -305,6 +308,9 @@ function mountTrainingApi(app, { prisma, authenticate, jwt, jwtSecret }) {
       }
       const room = await prisma.trainingRoom.findUnique({ where: { id: row.roomId } });
       if (!room) return res.status(404).json({ error: 'A szoba nem található.' });
+      if (room.startMode === 'day' && Date.now() >= new Date(room.scheduledAt).getTime() + 24 * 3600 * 1000) {
+        return res.status(404).json({ error: 'A napi token lejárt.' });
+      }
       res.json({
         roomId: room.id,
         name: room.name,
@@ -326,6 +332,10 @@ function mountTrainingApi(app, { prisma, authenticate, jwt, jwtSecret }) {
       const row = await prisma.trainingRoomToken.findUnique({ where: { token: req.params.token } });
       if (!row || row.revokedAt || row.expiresAt.getTime() < Date.now()) {
         return res.status(404).json({ error: 'A meghívó lejárt vagy vissza lett vonva.' });
+      }
+      const room = await prisma.trainingRoom.findUnique({ where: { id: row.roomId } });
+      if (room?.startMode === 'day' && Date.now() >= new Date(room.scheduledAt).getTime() + 24 * 3600 * 1000) {
+        return res.status(404).json({ error: 'A napi token lejárt.' });
       }
       const athlete = await athleteForUser(prisma, req.user);
       const displayName = athlete?.name || req.user.name || req.user.email;

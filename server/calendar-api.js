@@ -132,7 +132,7 @@ async function createRoomForEvent(prisma, user, event, riderIds) {
       startMode: event.startMode,
       rideMode: event.rideMode,
       routeId: event.routeId,
-      status: event.startMode === 'scheduled' ? 'planned' : 'open',
+      status: event.startMode === 'scheduled' || event.startMode === 'day' ? 'planned' : 'open',
     },
   });
   await prisma.trainingRoomMember.create({
@@ -157,18 +157,21 @@ async function createRoomForEvent(prisma, user, event, riderIds) {
     });
   }
   const hours = event.startMode === 'scheduled' ? 24 * 7 : 48;
+  const expiresAt = event.startMode === 'day'
+    ? new Date(new Date(event.scheduledAt).getTime() + 24 * 3600 * 1000)
+    : new Date(Date.now() + hours * 3600 * 1000);
   const token = crypto.randomBytes(24).toString('hex');
   const tokenRow = await prisma.trainingRoomToken.create({
     data: {
       roomId: room.id,
       token,
       createdBy: user.id,
-      expiresAt: new Date(Date.now() + hours * 3600 * 1000),
+      expiresAt,
     },
   });
   await prisma.calendarEvent.update({
     where: { id: event.id },
-    data: { roomId: room.id, status: event.startMode === 'scheduled' ? 'planned' : 'open' },
+    data: { roomId: room.id, status: event.startMode === 'scheduled' || event.startMode === 'day' ? 'planned' : 'open' },
   });
   return { room, token: tokenRow.token, path: `/?roomToken=${tokenRow.token}` };
 }
@@ -370,6 +373,7 @@ function mountCalendarApi(app, { prisma, authenticate }) {
       const workoutWhere = {
         startedAt: { gte: from, lte: to },
         ...(ids ? { kidId: { in: ids.length ? ids : ['__none__'] } } : {}),
+        OR: [{ eventId: null }, { NOT: { eventId: { startsWith: 'teszt_' } } }],
       };
       const workouts = await prisma.groupWorkoutFile.findMany({
         where: workoutWhere,
@@ -415,7 +419,7 @@ function mountCalendarApi(app, { prisma, authenticate }) {
       const title = String(body.title || '').trim() || 'Edzés';
       const scheduledAt = new Date(body.scheduledAt || Date.now());
       if (Number.isNaN(scheduledAt.getTime())) return res.status(400).json({ error: 'Az időpont érvénytelen.' });
-      const startMode = ['local', 'online', 'scheduled'].includes(body.startMode) ? body.startMode : 'scheduled';
+      const startMode = ['local', 'online', 'scheduled', 'day'].includes(body.startMode) ? body.startMode : 'scheduled';
       const rideMode = body.rideMode === 'workout' ? 'workout' : 'freeride';
       let riderIds = Array.isArray(body.riderIds) ? body.riderIds.map(String) : [];
       if (req.user.role === 'ATHLETE') {
@@ -443,7 +447,7 @@ function mountCalendarApi(app, { prisma, authenticate }) {
           routeId: body.routeId ? String(body.routeId) : null,
           routeName: body.routeName ? String(body.routeName) : null,
           plan: body.plan || null,
-          status: startMode === 'scheduled' ? 'planned' : 'open',
+          status: startMode === 'scheduled' || startMode === 'day' ? 'planned' : 'open',
           participants: {
             create: riders.map((rider) => ({
               riderId: rider.id,

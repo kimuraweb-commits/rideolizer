@@ -128,6 +128,10 @@ export function guestTestSession(): UserSession {
   };
 }
 
+export function isTestRideEventId(eventId: string | null | undefined): boolean {
+  return String(eventId || '').startsWith('teszt_');
+}
+
 export function testRideRouteId(design: CourseDesignId): string | null {
   if (design === 'tuscan') return 'builtin-strade-medio';
   if (design === 'forest') return 'builtin-matra-kozep';

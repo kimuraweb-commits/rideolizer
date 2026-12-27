@@ -18,6 +18,9 @@ import {
   intensityToGrade,
   riderTiltRad,
   applyWattBias,
+  hrOnlySpeedKmh,
+  packSpeedKmh,
+  powerFromHeartRate,
   resolveEffectiveTargets,
   stepPowerPct,
   zoneIndexForHr,
@@ -178,6 +181,31 @@ describe('groupGameMetrics', () => {
     assert.equal(t.guideMode, 'hr');
     assert.equal(t.targetWatt, 160);
     assert.equal(t.targetHr, Math.round((146 + 160) / 2));
+  });
+
+  it('maps heart rate onto the matching watt inside the zone', () => {
+    assert.equal(powerFromHeartRate(133, zones), 131);
+    assert.ok(powerFromHeartRate(170, zones) > powerFromHeartRate(130, zones));
+    assert.equal(powerFromHeartRate(40, zones), 0);
+  });
+
+  it('sets HR-only speed from the heart-rate zone and keeps the rider near the pack', () => {
+    const slow = hrOnlySpeedKmh({ heartRate: 110, zones, weightKg: 45, gradePct: 0, packSpeedKmh: null });
+    const fast = hrOnlySpeedKmh({ heartRate: 170, zones, weightKg: 45, gradePct: 0, packSpeedKmh: null });
+    assert.ok(fast > slow);
+    assert.ok(slow > 0);
+
+    const pack = 28;
+    const near = hrOnlySpeedKmh({ heartRate: 150, zones, weightKg: 45, gradePct: 0, packSpeedKmh: pack });
+    assert.ok(near >= pack * 0.82 && near <= pack * 1.12);
+    const high = hrOnlySpeedKmh({ heartRate: 188, zones, weightKg: 45, gradePct: 0, packSpeedKmh: pack });
+    const low = hrOnlySpeedKmh({ heartRate: 100, zones, weightKg: 45, gradePct: 0, packSpeedKmh: pack });
+    assert.ok(high > low);
+    assert.ok(high <= pack * 1.12);
+    assert.ok(low >= pack * 0.82);
+    assert.equal(hrOnlySpeedKmh({ heartRate: null, zones, weightKg: 45, gradePct: 0, packSpeedKmh: pack }), pack);
+    assert.equal(hrOnlySpeedKmh({ heartRate: 160, zones, weightKg: 45, gradePct: 0, packSpeedKmh: 0 }), 0);
+    assert.equal(packSpeedKmh([0, 26, 30]), 28);
   });
 
   it('keeps a temporary watt offset inside the ERG range', () => {

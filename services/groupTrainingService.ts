@@ -1,6 +1,7 @@
 import { GroupKid, GroupWorkoutSave, ManualZone } from '../types/groupTraining';
 import { authService } from './authService';
 import { buildGroupTcxXml, buildStoreZip } from '../utils/groupTcx';
+import { isTestRideEventId } from '../utils/testRide';
 
 const KIDS_KEY = 'velonizer_group_kids_v2';
 const WORKOUTS_KEY = 'velonizer_group_workouts_v2';
@@ -71,6 +72,7 @@ function normalizeWorkout(raw: any): GroupWorkoutSave {
     workoutPlan: raw.workoutPlan ?? null,
     fileName: raw.fileName ?? null,
     filePath: raw.filePath ?? null,
+    eventId: raw.eventId ?? null,
   };
 }
 
@@ -90,7 +92,9 @@ function mergeWorkouts(server: GroupWorkoutSave[], local: GroupWorkoutSave[]): G
       byKey.set(key, w);
     }
   }
-  return [...byKey.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  return [...byKey.values()]
+    .filter((w) => !isTestRideEventId(w.eventId))
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
 
 export function loadGroupKidsLocal(): GroupKid[] {
@@ -319,7 +323,7 @@ export function getWorkoutsForKidLocal(kidId: string): GroupWorkoutSave[] {
 
 /** Szerver + localStorage merge, duplikációmentesen */
 export async function fetchWorkoutsForKid(kidId: string): Promise<GroupWorkoutSave[]> {
-  const local = getWorkoutsForKidLocal(kidId);
+  const local = getWorkoutsForKidLocal(kidId).filter((w) => !isTestRideEventId(w.eventId));
   try {
     const res = await fetch(
       `${apiBase()}/api/group-workouts?kidId=${encodeURIComponent(kidId)}`,

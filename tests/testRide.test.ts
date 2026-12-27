@@ -9,6 +9,7 @@ import {
   testRideRouteId,
   testRideUrl,
   testRideWorkouts,
+  isTestRideEventId,
 } from '../utils/testRide.ts';
 
 describe('test ride urls', () => {
@@ -53,5 +54,11 @@ describe('test ride urls', () => {
       readTestRideWorkoutFromLocation({ search: '?teszt=tengerpart', pathname: '/' }),
       'freeride',
     );
+  });
+
+  it('recognizes saved test-ride event ids', () => {
+    assert.equal(isTestRideEventId('teszt_abc'), true);
+    assert.equal(isTestRideEventId('cmy36p8dm0001oblgxmfxhqxc'), false);
+    assert.equal(isTestRideEventId(null), false);
   });
 });

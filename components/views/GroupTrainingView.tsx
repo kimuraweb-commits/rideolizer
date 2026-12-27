@@ -17,9 +17,9 @@ import { GroupGameView } from '../groupTraining/GroupGameView';
 import { RouteWorkoutTab, type RouteRideMode } from '../groupTraining/RouteWorkoutTab';
 import type { GpxRoute } from '../../utils/parsers/gpxRouteParser';
 import { gradeAt } from '../../utils/parsers/gpxRouteParser';
-import { advanceDistanceM } from '../../utils/routeRide';
+import { advanceBySpeed, advanceDistanceM, estimateSpeedKmh, median } from '../../utils/routeRide';
 import { buildZonesForKid, resolveFtp, resolveMaxHr } from '../../utils/groupZones';
-import { applyWattBias, formatStartCountdown, resolveEffectiveTargets, scheduledElapsedSec } from '../../utils/groupGameMetrics';
+import { applyWattBias, formatStartCountdown, hrOnlySpeedKmh, powerFromHeartRate, resolveEffectiveTargets, scheduledElapsedSec } from '../../utils/groupGameMetrics';
 import {
   getPlanStepAt, nextPlanStepStart, WorkoutPlan,
 } from '../../utils/parsers/tpWorkoutParser';
@@ -30,7 +30,9 @@ import { createCalendarEvent, roomLink, type CalendarEvent, type StartMode } fro
 import { fetchConsent, fetchRoom, saveConsent, trainingLiveUrl } from '../../services/trainingService';
 import { listUploadedRoutes, loadBuiltinRouteById, loadBuiltinRoutes } from '../../services/groupRouteLibraryService';
 import { courseIsFlat, readCourseDesign, saveCourseDesign, type CourseDesignId } from '../groupTraining/courseDesigns';
-import { readTestRideWorkoutFromLocation, testRideRouteId } from '../../utils/testRide';
+import { isTestRideEventId, readTestRideWorkoutFromLocation, testRideRouteId } from '../../utils/testRide';
+import { dayPlanIsPast, dayPlanStartIso, isDayPlan, localDayInputValue } from '../../utils/dayPlan';
+import { isAdmin, isAthlete } from '../../services/rolePermissions';
 import { starterWorkoutById } from '../../utils/starterWorkouts';
 import { CYCLOCROSS_LOOP_ID, cyclocrossWorkoutById, loadCyclocrossWorkouts } from '../../utils/cyclocrossWorkouts';
 import { stepPowerPct } from '../../utils/groupGameMetrics';
@@ -157,6 +159,7 @@ export const GroupTrainingView: React.FC<{
   const [personalRide, setPersonalRide] = useState(false);
   const [selfKid, setSelfKid] = useState<GroupKid | null>(null);
   const ridingAlone = solo || personalRide;
+  const athleteSession = isAthlete(session?.user.role);
   const phaseReadyRef = useRef(false);
   const [kids, setKids] = useState<GroupKid[]>([]);
   const [editingKid, setEditingKid] = useState<GroupKid | null>(null);
@@ -187,10 +190,12 @@ export const GroupTrainingView: React.FC<{
   const [query, setQuery] = useState('');
   const [startMode, setStartMode] = useState<StartMode>('local');
   const [scheduledAt, setScheduledAt] = useState('');
+  const [scheduledDay, setScheduledDay] = useState(() => localDayInputValue());
   const [sharePath, setSharePath] = useState<string | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
   const [remoteSlots, setRemoteSlots] = useState<GroupSessionSlot[]>([]);
+  const remoteSlotsRef = useRef<GroupSessionSlot[]>([]);
   const [consentAllowed, setConsentAllowed] = useState(false);
   const [consentCoachId, setConsentCoachId] = useState<string | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
@@ -236,6 +241,7 @@ export const GroupTrainingView: React.FC<{
   const [veloCrit, setVeloCrit] = useState<CritCrossing[]>([]);
 
   useEffect(() => { slotsRef.current = slots; }, [slots]);
+  useEffect(() => { remoteSlotsRef.current = remoteSlots; }, [remoteSlots]);
 
   useEffect(() => {
     if (phase !== 'live') return undefined;
@@ -367,10 +373,10 @@ export const GroupTrainingView: React.FC<{
           const route = await loadRouteById(room.routeId || info.routeId, planForRoute, mode);
           setRoomId(room.id);
           setEventId(room.eventId || info.eventId || null);
-          setStartMode(room.startMode === 'scheduled' ? 'scheduled' : 'online');
+          setStartMode(room.startMode === 'scheduled' ? 'scheduled' : room.startMode === 'day' ? 'day' : 'online');
           setScheduledStartAt(room.scheduledAt || null);
           scheduledStartAtRef.current = room.scheduledAt || null;
-          scheduledClockRef.current = room.startMode === 'scheduled' || Boolean(room.eventId && room.scheduledAt);
+          scheduledClockRef.current = room.startMode === 'scheduled';
           const own = kids.find((kid) => kid.userId === session?.user.id) || kids[0];
           if (own) setSelectedKidIds([own.id]);
           const plan = (room.plan || info.plan || null) as WorkoutPlan | null;
@@ -413,7 +419,7 @@ export const GroupTrainingView: React.FC<{
           setStartMode(startEvent.startMode);
           setScheduledStartAt(startEvent.scheduledAt || null);
           scheduledStartAtRef.current = startEvent.scheduledAt || null;
-          scheduledClockRef.current = startEvent.startMode === 'scheduled' || Boolean(startEvent.scheduledAt);
+          scheduledClockRef.current = startEvent.startMode === 'scheduled';
           const present = kids.filter((kid) => (solo ? kid.id === kids[0].id : ids.includes(kid.id) || ids.length === 0));
           const routeMode = startEvent.rideMode === 'workout' ? 'workout' : 'freeride';
           setActiveRoute(route);
@@ -618,6 +624,7 @@ export const GroupTrainingView: React.FC<{
   };
 
   const addVirtualDevices = () => {
+    if (athleteSession) return;
     setSimMode(true);
     setDevices((prev) => {
       const next = [...prev];
@@ -881,11 +888,15 @@ export const GroupTrainingView: React.FC<{
   };
 
   const recordSession = async (mode: StartMode) => {
-    if (eventId && (mode !== 'scheduled' || roomId)) return { path: sharePath };
+    if (eventId && ((mode !== 'scheduled' && mode !== 'day') || roomId)) return { path: sharePath };
     try {
       const created = await createCalendarEvent({
         title: activeRoute ? `${activeRoute.name} · ${rideMode === 'workout' ? 'ERG' : 'Freeride'}` : 'Edzés',
-        scheduledAt: mode === 'scheduled' && scheduledAt ? new Date(scheduledAt).toISOString() : new Date().toISOString(),
+        scheduledAt: mode === 'day' && scheduledDay
+          ? dayPlanStartIso(scheduledDay)
+          : mode === 'scheduled' && scheduledAt
+            ? new Date(scheduledAt).toISOString()
+            : new Date().toISOString(),
         startMode: mode,
         rideMode: rideMode === 'workout' ? 'workout' : 'freeride',
         routeId: activeRoute?.id || null,
@@ -911,6 +922,9 @@ export const GroupTrainingView: React.FC<{
   const beginLive = async () => {
     const scheduledAtIso = scheduledStartAtRef.current;
     const scheduledMs = scheduledAtIso ? new Date(scheduledAtIso).getTime() : NaN;
+    if (isDayPlan(startMode) && scheduledAtIso && dayPlanIsPast(scheduledAtIso)) {
+      throw new Error('Ez a napi token már lejárt.');
+    }
     const waitingForStart = Number.isFinite(scheduledMs) && scheduledMs - Date.now() > 400;
     const lateElapsed = !waitingForStart && scheduledClockRef.current
       ? scheduledElapsedSec(scheduledAtIso)
@@ -1008,7 +1022,35 @@ export const GroupTrainingView: React.FC<{
       const event = velodromeEventFromRouteId(route?.id);
       if (route) {
         const prevSlots = slotsRef.current;
+        const gradeOf = (slot: GroupSessionSlot) => gradeForRide(slot.routeDistanceM || 0, elapsedRef.current);
+        const poweredSpeeds = prevSlots
+          .filter((slot) => slot.live.power != null)
+          .map((slot) => estimateSpeedKmh(slot.live.power || 0, slot.weightKg || 45, gradeOf(slot)));
+        const remoteSpeeds = remoteSlotsRef.current.map((slot) => slot.routeSpeedKmh || 0);
+        const hrZoneSpeeds = prevSlots
+          .filter((slot) => slot.live.power == null && slot.live.heartRate != null)
+          .map((slot) => estimateSpeedKmh(
+            powerFromHeartRate(slot.live.heartRate || 0, slot.zones),
+            slot.weightKg || 45,
+            gradeOf(slot)
+          ));
+        const packMembers = [...poweredSpeeds, ...remoteSpeeds].filter((speed) => Number.isFinite(speed));
+        const packSpeed = packMembers.length
+          ? median(packMembers)
+          : (hrZoneSpeeds.length > 1 ? median(hrZoneSpeeds) : null);
         const movedSlots = prevSlots.map((s) => {
+          const grade = gradeOf(s);
+          if (s.live.power == null && (s.live.heartRate != null || s.hrDeviceId)) {
+            const speedKmh = hrOnlySpeedKmh({
+              heartRate: s.live.heartRate,
+              zones: s.zones,
+              weightKg: s.weightKg || 45,
+              gradePct: grade,
+              packSpeedKmh: packSpeed,
+            });
+            const moved = advanceBySpeed(s.routeDistanceM || 0, route, speedKmh, advance, grade);
+            return { ...s, routeDistanceM: moved.distanceM, routeSpeedKmh: moved.speedKmh };
+          }
           const power = s.live.power ?? 0;
           const moved = advanceDistanceM(
             s.routeDistanceM || 0,
@@ -1016,7 +1058,7 @@ export const GroupTrainingView: React.FC<{
             power,
             s.weightKg || 45,
             advance,
-            gradeForRide(s.routeDistanceM || 0, elapsedRef.current)
+            grade
           );
           return { ...s, routeDistanceM: moved.distanceM, routeSpeedKmh: moved.speedKmh };
         });
@@ -1141,7 +1183,7 @@ export const GroupTrainingView: React.FC<{
 
   const startLive = async () => {
     try {
-      const recorded = await recordSession(startMode === 'scheduled' ? 'online' : startMode);
+      const recorded = await recordSession(startMode === 'scheduled' || startMode === 'day' ? 'online' : startMode);
       if (recorded && 'roomId' in recorded && recorded.roomId) connectRoom(recorded.roomId);
       else if (roomId) connectRoom(roomId);
       await beginLive();
@@ -1152,6 +1194,10 @@ export const GroupTrainingView: React.FC<{
 
   useEffect(() => {
     if (!testRide) return;
+    if (session && !isAdmin(session.user.role)) {
+      setDeviceError('A tesztmenet csak adminnak érhető el.');
+      return undefined;
+    }
     let cancelled = false;
     (async () => {
       saveCourseDesign(testRide);
@@ -1253,10 +1299,24 @@ export const GroupTrainingView: React.FC<{
     };
     // A teszt URL egyszer indul, a beginLive a refekből olvas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [testRide]);
+  }, [testRide, session]);
 
   const scheduleLater = async () => {
     try {
+      if (startMode === 'day') {
+        if (!scheduledDay) {
+          setDeviceError('Add meg a napot.');
+          return;
+        }
+        const created = await recordSession('day');
+        const dayLabel = new Date(dayPlanStartIso(scheduledDay)).toLocaleDateString('hu-HU');
+        setSavedNotice(created.path
+          ? `A token ${dayLabel} napján érvényes, akkor indíthatod, amikor szeretnéd. Token: ${roomLink(created.path)}`
+          : `A napi edzés mentve: ${dayLabel}.`);
+        setPhase(solo ? 'routes' : personalRide ? 'library' : 'roster');
+        if (personalRide) setPersonalRide(false);
+        return;
+      }
       if (!scheduledAt) {
         setDeviceError('Add meg az időzített edzés időpontját.');
         return;
@@ -1311,9 +1371,10 @@ export const GroupTrainingView: React.FC<{
     setRunning(false);
     const endedAt = new Date().toISOString();
     const startedAt = sessionStartedAt || endedAt;
+    const skipSave = Boolean(testRide) || isTestRideEventId(eventId);
     let count = 0;
     for (const s of slotsRef.current) {
-      if (!s.track.length) continue;
+      if (!s.track.length || skipSave) continue;
       const powers = s.track.map((t) => t.power).filter((n) => n > 0);
       const hrs = s.track.map((t) => t.heartRate).filter((n) => n > 0);
       const saved = await saveGroupWorkout({
@@ -1336,7 +1397,9 @@ export const GroupTrainingView: React.FC<{
       downloadWorkoutTcx(saved);
       count += 1;
     }
-    setSavedNotice(`${count} edzés mentve gyerekenként (DB TCX + letöltés TrainingPeakshez).`);
+    setSavedNotice(skipSave
+      ? 'A tesztmenet véget ért, nem került mentésre.'
+      : `${count} edzés mentve gyerekenként (DB TCX + letöltés TrainingPeakshez).`);
     setGameOpen(false);
     liveWantedRef.current = false;
     roomIdRef.current = null;
@@ -1390,9 +1453,10 @@ export const GroupTrainingView: React.FC<{
     return historyList.filter((w) => w.startedAt.slice(0, 10) === historyDayFilter);
   }, [historyList, historyDayFilter]);
 
-  const powerDevices = devices.filter((d) => d.kind === 'power' || d.kind === 'both' || d.kind === 'unknown');
-  const hrDevices = devices.filter((d) => d.kind === 'hr' || d.kind === 'both' || d.kind === 'unknown');
-  const cadenceDevices = devices.filter((d) => d.kind === 'cadence' || d.kind === 'unknown' || Boolean(d.services?.cadence) || d.virtual);
+  const pairingDevices = athleteSession ? devices.filter((d) => !d.virtual) : devices;
+  const powerDevices = pairingDevices.filter((d) => d.kind === 'power' || d.kind === 'both' || d.kind === 'unknown');
+  const hrDevices = pairingDevices.filter((d) => d.kind === 'hr' || d.kind === 'both' || d.kind === 'unknown');
+  const cadenceDevices = pairingDevices.filter((d) => d.kind === 'cadence' || d.kind === 'unknown' || Boolean(d.services?.cadence) || d.virtual);
   const visibleKids = kids.filter((kid) => {
     if (session && (kid.userId === session.user.id || kid.id === selfKid?.id || kid.id === `self-${session.user.id}`)) return false;
     return kid.name.toLowerCase().includes(query.trim().toLowerCase());
@@ -1558,6 +1622,7 @@ export const GroupTrainingView: React.FC<{
                         : 'Szabad menet: a görgő a pálya meredekségét kapja.')
                       : 'ERG: mindenki a saját FTP-jéből számolt célt kapja.')
                     : 'Párosítsd az eszközöket az élő edzés előtt.'}
+                  {athleteSession && ' Ha csak pulzusod van, a sebességet a pulzuszóna adja, és nagyjából együtt maradsz a többiekkel.'}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1565,10 +1630,12 @@ export const GroupTrainingView: React.FC<{
                   <Bluetooth className="h-4 w-4" />
                   {isScanning ? 'Keresés…' : 'Bluetooth eszköz'}
                 </button>
-                <button onClick={addVirtualDevices} className="nb-btn nb-btn-ghost text-xs">
-                  <FlaskConical className="h-4 w-4" />
-                  Virtuális teszt eszközök
-                </button>
+                {!athleteSession && (
+                  <button onClick={addVirtualDevices} className="nb-btn nb-btn-ghost text-xs">
+                    <FlaskConical className="h-4 w-4" />
+                    Virtuális teszt eszközök
+                  </button>
+                )}
               </div>
             </div>
             {workoutPlan && rideMode !== 'freeride' && (
@@ -1578,7 +1645,7 @@ export const GroupTrainingView: React.FC<{
                 <WorkoutProfile plan={workoutPlan} height={72} className="mt-2" />
               </div>
             )}
-            {simMode && (
+            {simMode && !athleteSession && (
               <label className="flex items-center gap-2 text-sm font-bold">
                 Virtuális mód · gyorsítás
                 <select className="nb-select w-auto" value={simSpeed} onChange={(e) => setSimSpeed(Number(e.target.value))}>
@@ -1594,9 +1661,9 @@ export const GroupTrainingView: React.FC<{
             <div className="nb-card px-4 py-3 text-sm font-bold text-white" style={{ background: '#f07167' }}>{deviceError}</div>
           )}
 
-          {devices.length > 0 && (
+          {pairingDevices.length > 0 && (
             <div className="flex flex-wrap gap-2 text-xs font-bold">
-              {devices.map((d) => (
+              {pairingDevices.map((d) => (
                 <span key={d.id} className="nb-chip">
                   {d.virtual ? 'Teszt · ' : ''}{d.name}
                   {!d.virtual && d.connected === false && <span className="ml-2 text-[#9f2d2d]">nincs kapcsolat</span>}
@@ -1680,15 +1747,34 @@ export const GroupTrainingView: React.FC<{
             </div>
           )}
           {ridingAlone && !joinToken && !startEvent && (
-            <label className="nb-card flex items-start gap-3 p-4 text-sm font-bold">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={startMode === 'online'}
-                onChange={(e) => setStartMode(e.target.checked ? 'online' : 'local')}
-              />
-              <span>Token megosztása. Mások ezzel csatlakozhatnak a menethez.</span>
-            </label>
+            <div className="nb-card space-y-3 p-4">
+              <div className="nb-title text-2xl">Indítás</div>
+              <label className="flex items-center gap-2 text-sm font-bold">
+                <input type="radio" checked={startMode === 'local'} onChange={() => setStartMode('local')} />
+                Azonnal, helyben
+              </label>
+              <label className="flex items-start gap-2 text-sm font-bold">
+                <input
+                  type="radio"
+                  className="mt-1"
+                  checked={startMode === 'online'}
+                  onChange={() => setStartMode('online')}
+                />
+                <span>Token megosztása. Mások ezzel csatlakozhatnak a menethez.</span>
+              </label>
+              <label className="flex items-start gap-2 text-sm font-bold">
+                <input
+                  type="radio"
+                  className="mt-1"
+                  checked={startMode === 'day'}
+                  onChange={() => setStartMode('day')}
+                />
+                <span>Csak a nap van megadva. Aznap bármikor elindíthatod a tokent.</span>
+              </label>
+              {startMode === 'day' && (
+                <input className="nb-input max-w-xs" type="date" value={scheduledDay} onChange={(e) => setScheduledDay(e.target.value)} />
+              )}
+            </div>
           )}
           {!ridingAlone && !joinToken && !startEvent && (
             <div className="nb-card space-y-3 p-4">
@@ -1708,6 +1794,18 @@ export const GroupTrainingView: React.FC<{
               {startMode === 'scheduled' && (
                 <input className="nb-input max-w-xs" type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
               )}
+              <label className="flex items-start gap-2 text-sm font-bold">
+                <input
+                  type="radio"
+                  className="mt-1"
+                  checked={startMode === 'day'}
+                  onChange={() => setStartMode('day')}
+                />
+                <span>Csak a nap van megadva. A szoba aznap bármikor indítható.</span>
+              </label>
+              {startMode === 'day' && (
+                <input className="nb-input max-w-xs" type="date" value={scheduledDay} onChange={(e) => setScheduledDay(e.target.value)} />
+              )}
             </div>
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
@@ -1724,8 +1822,10 @@ export const GroupTrainingView: React.FC<{
             >
               Vissza
             </button>
-            {startMode === 'scheduled' && !joinToken && !startEvent ? (
-              <button onClick={() => void scheduleLater()} className="nb-btn w-full sm:w-auto">Időzítés mentése</button>
+            {(startMode === 'scheduled' || startMode === 'day') && !joinToken && !startEvent ? (
+              <button onClick={() => void scheduleLater()} className="nb-btn w-full sm:w-auto">
+                {startMode === 'day' ? 'Nap és token mentése' : 'Időzítés mentése'}
+              </button>
             ) : (
               <button onClick={() => void startLive()} className="nb-btn w-full sm:w-auto">
                 <Play className="h-4 w-4" /> {scheduledStartAt && new Date(scheduledStartAt).getTime() > Date.now() ? 'Belépés' : 'Élő edzés indítása'}
@@ -1767,7 +1867,7 @@ export const GroupTrainingView: React.FC<{
               ) : (
                 <button onClick={resumeLive} className="nb-btn nb-btn-ghost"><Play className="h-4 w-4" /> Folytatás</button>
               )}
-              <button onClick={() => { setGameOpen(false); void saveAllAndFinish(); }} className="nb-btn nb-btn-coral">Stop + mentés</button>
+              <button onClick={() => { setGameOpen(false); void saveAllAndFinish(); }} className="nb-btn nb-btn-coral">{testRide ? 'Stop' : 'Stop + mentés'}</button>
             </div>
           </div>
 
@@ -1794,6 +1894,7 @@ export const GroupTrainingView: React.FC<{
             onPause={pauseLive}
             onResume={resumeLive}
             onStop={() => { setGameOpen(false); void saveAllAndFinish(); }}
+            stopLabel={testRide ? 'Stop' : 'Stop + mentés'}
             wattBias={wattBias}
             onSkipStep={rideMode === 'workout' ? skipErgStep : undefined}
             onWattBias={rideMode === 'workout' ? bumpWattBias : undefined}

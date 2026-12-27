@@ -25,7 +25,7 @@ async function readJson(res: Response) {
   return body;
 }
 
-export type StartMode = 'local' | 'online' | 'scheduled';
+export type StartMode = 'local' | 'online' | 'scheduled' | 'day';
 export type RideMode = 'freeride' | 'workout';
 
 export type CalendarParticipant = {

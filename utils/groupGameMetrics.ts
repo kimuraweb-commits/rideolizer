@@ -2,6 +2,7 @@ import type { TrainingZone } from '../types';
 import type { GroupSessionSlot } from '../types/groupTraining';
 import type { WorkoutPlanStep } from './parsers/tpWorkoutParser';
 import { resolveStepTargetHr, resolveStepTargetWatt } from './parsers/tpWorkoutParser';
+import { estimateSpeedKmh, median } from './routeRide';
 
 export const ZONE_VALUE_COLORS = ['#94a3b8', '#34d399', '#60a5fa', '#fbbf24', '#f43f5e'];
 
@@ -58,6 +59,46 @@ export function zoneIndexForHr(zones: TrainingZone[], hr: number): number {
   if (!zones.length) return 0;
   if (hr < zones[0].hrRange[0]) return 0;
   return zones.length - 1;
+}
+
+/** Pulzus → a zónán belüli watt, a HR-zóna és a wattzóna ugyanazon a helyén. */
+export function powerFromHeartRate(hr: number, zones: TrainingZone[]): number {
+  if (!zones.length || !Number.isFinite(hr) || hr <= 0) return 0;
+  const zi = zoneIndexForHr(zones, hr);
+  const zone = zones[zi];
+  const [hrLo, hrHi] = zone.hrRange;
+  const [wLo, wHi] = zone.powerRange;
+  const span = Math.max(1, hrHi - hrLo);
+  const t = Math.min(1, Math.max(0, (hr - hrLo) / span));
+  return Math.max(0, Math.round(wLo + (wHi - wLo) * t));
+}
+
+/**
+ * Csak pulzus: a sebesség a pulzuszónából jön.
+ * Ha van mezőny, a sebesség a többiek közelében marad, a zóna csak finoman húz.
+ */
+export function hrOnlySpeedKmh(input: {
+  heartRate: number | null | undefined;
+  zones: TrainingZone[];
+  weightKg: number;
+  gradePct: number;
+  packSpeedKmh: number | null;
+}): number {
+  const zoneSpeed = input.heartRate != null && input.heartRate > 0
+    ? estimateSpeedKmh(powerFromHeartRate(input.heartRate, input.zones), input.weightKg, input.gradePct)
+    : null;
+  const pack = input.packSpeedKmh;
+  if (pack == null) return zoneSpeed ?? 0;
+  if (pack <= 0.4) return 0;
+  if (zoneSpeed == null) return pack;
+  const mixed = pack * 0.68 + zoneSpeed * 0.32;
+  return Math.min(pack * 1.12, Math.max(pack * 0.82, mixed));
+}
+
+export function packSpeedKmh(speeds: number[]): number | null {
+  const moving = speeds.filter((speed) => Number.isFinite(speed) && speed > 0.4);
+  if (!moving.length) return null;
+  return median(moving);
 }
 
 export function colorForZoneIndex(i: number): string {

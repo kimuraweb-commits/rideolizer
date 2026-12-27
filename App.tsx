@@ -11,9 +11,10 @@ import { I18nProvider } from './contexts/I18nContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { authService } from './services/authService';
 import type { UserSession } from './types/user';
-import { guestTestSession, readTestRideFromLocation } from './utils/testRide';
+import { readTestRideFromLocation } from './utils/testRide';
 import type { CourseDesignId } from './components/groupTraining/courseDesigns';
 import { CourseEditor } from './components/groupTraining/CourseEditor';
+import { isAdmin } from './services/rolePermissions';
 
 type ViewState = 'login' | 'home' | 'profile' | 'calendar' | 'group_training';
 
@@ -47,11 +48,22 @@ const App: React.FC = () => {
     (async () => {
       if (pendingTestRide) {
         const current = authService.getCurrentSession();
-        setTestRide(pendingTestRide);
-        setSession(current || guestTestSession());
-        setView('group_training');
-        setNav('start');
-        setPhase('routes');
+        const refreshed = current ? await authService.refreshSessionFromBackend().catch(() => current) : null;
+        const next = refreshed || current;
+        setSession(next);
+        if (next && isAdmin(next.user.role)) {
+          setTestRide(pendingTestRide);
+          setView('group_training');
+          setNav('start');
+          setPhase('routes');
+        } else if (!next) {
+          setView('login');
+        } else {
+          window.history.replaceState({}, '', window.location.pathname || '/');
+          setView(homeView(next.user.role));
+          setNav(homeNav(next.user.role));
+          setPhase(isAthleteRole(next.user.role) ? 'routes' : 'roster');
+        }
         setReady(true);
         return;
       }
@@ -150,12 +162,15 @@ const App: React.FC = () => {
               <LoginView onLoginSuccess={(next) => {
                 setSession(next);
                 const pendingTestRide = readTestRideFromLocation();
-                if (pendingTestRide) {
+                if (pendingTestRide && isAdmin(next.user.role)) {
                   setTestRide(pendingTestRide);
                   setView('group_training');
                   setNav('start');
                   setPhase('routes');
                   return;
+                }
+                if (pendingTestRide) {
+                  window.history.replaceState({}, '', window.location.pathname || '/');
                 }
                 if (joinToken) {
                   setView('group_training');

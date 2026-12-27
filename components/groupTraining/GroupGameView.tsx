@@ -71,6 +71,7 @@ interface GroupGameViewProps {
   onPause: () => void;
   onResume: () => void;
   onStop: () => void;
+  stopLabel?: string;
   wattBias?: number;
   onSkipStep?: () => void;
   onWattBias?: (delta: number) => void;
@@ -103,6 +104,7 @@ export const GroupGameView: React.FC<GroupGameViewProps> = ({
   onPause,
   onResume,
   onStop,
+  stopLabel = 'Stop + mentés',
   wattBias = 0,
   onSkipStep,
   onWattBias,
@@ -788,7 +790,7 @@ export const GroupGameView: React.FC<GroupGameViewProps> = ({
                   ))}
                 </div>
               )}
-              <button type="button" className="nb-btn mt-4" onClick={onStop}>Stop + mentés</button>
+              <button type="button" className="nb-btn mt-4" onClick={onStop}>{stopLabel}</button>
             </div>
           </div>
         )}

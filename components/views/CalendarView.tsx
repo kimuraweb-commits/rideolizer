@@ -27,6 +27,7 @@ import {
   type StartMode,
 } from '../../services/calendarService';
 import type { GpxRoute } from '../../utils/parsers/gpxRouteParser';
+import { dayPlanIsPast, dayPlanStartIso, isDayPlan, localDayInputValue } from '../../utils/dayPlan';
 
 const WEEKDAYS = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
 
@@ -71,6 +72,7 @@ function localInputValue(date: Date): string {
 }
 
 function eventIsPast(event: CalendarEvent, now = Date.now()): boolean {
+  if (isDayPlan(event.startMode)) return dayPlanIsPast(event.scheduledAt, now);
   return new Date(event.scheduledAt).getTime() <= now;
 }
 
@@ -107,6 +109,8 @@ export const CalendarView: React.FC<{
   const [planId, setPlanId] = useState('');
   const [riderIds, setRiderIds] = useState<string[]>([]);
   const [shareOwn, setShareOwn] = useState(false);
+  const [dayOnly, setDayOnly] = useState(false);
+  const [dayValue, setDayValue] = useState(() => localDayInputValue());
   const [sharePath, setSharePath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -214,6 +218,8 @@ export const CalendarView: React.FC<{
     const next = new Date(selected);
     next.setHours(18, 0, 0, 0);
     setWhen(localInputValue(next));
+    setDayValue(localDayInputValue(selected));
+    setDayOnly(false);
     setCreating(true);
     setSharePath(null);
     setError(null);
@@ -226,16 +232,18 @@ export const CalendarView: React.FC<{
       const route = routes.find((item) => item.id === routeId) || routes[0];
       const plan = rideMode === 'workout' ? library.find((item) => item.id === planId)?.plan || null : null;
       if (rideMode === 'workout' && !plan) throw new Error('Válassz ERG edzéstervet.');
+      const athleteDay = !staff && dayOnly;
+      const staffDay = staff && startMode === 'day';
       const created = await createCalendarEvent({
         title: title.trim() || 'Edzés',
-        scheduledAt: new Date(when).toISOString(),
-        startMode: staff ? startMode : (shareOwn ? 'online' : 'scheduled'),
+        scheduledAt: athleteDay || staffDay ? dayPlanStartIso(dayValue) : new Date(when).toISOString(),
+        startMode: staff ? startMode : (athleteDay ? 'day' : shareOwn ? 'online' : 'scheduled'),
         rideMode,
         routeId: route?.id || null,
         routeName: route?.name || null,
         plan,
         riderIds: staff ? riderIds : undefined,
-        createRoom: staff ? startMode !== 'local' : shareOwn,
+        createRoom: staff ? startMode !== 'local' : (athleteDay || shareOwn),
       });
       setCreating(false);
       if (created.path) setSharePath(created.path);
@@ -347,7 +355,9 @@ export const CalendarView: React.FC<{
               >
                 <div className="font-black">{event.title}</div>
                 <div className="text-xs font-bold">
-                  {new Date(event.scheduledAt).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}
+                  {isDayPlan(event.startMode)
+                    ? 'Aznap bármikor'
+                    : new Date(event.scheduledAt).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' })}
                   {' · '}{event.rideMode === 'workout' ? 'ERG' : 'Freeride'}
                   {event.routeName ? ` · ${event.routeName}` : ''}
                 </div>
@@ -387,7 +397,7 @@ export const CalendarView: React.FC<{
                     </div>
                   </>
                 )}
-                {!(past && done) && (
+                {!(past && done) && !(isDayPlan(event.startMode) && past) && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" className="nb-btn text-xs" onClick={() => onStartEvent(event)}>
                     {new Date(event.scheduledAt).getTime() > Date.now() ? 'Belépés' : 'Indítás'}
@@ -462,7 +472,11 @@ export const CalendarView: React.FC<{
             <div className="mt-3 space-y-3 rounded-xl border-[3px] border-black p-4">
               <h2 className="nb-title text-2xl">Új edzés</h2>
               <input className="nb-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Cím" />
-              <input className="nb-input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+              {(!staff && dayOnly) || (staff && startMode === 'day') ? (
+                <input className="nb-input" type="date" value={dayValue} onChange={(e) => setDayValue(e.target.value)} />
+              ) : (
+                <input className="nb-input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+              )}
               <select className="nb-select" value={rideMode} onChange={(e) => setRideMode(e.target.value as RideMode)}>
                 <option value="freeride">Freeride</option>
                 <option value="workout">ERG edzés</option>
@@ -487,6 +501,7 @@ export const CalendarView: React.FC<{
                 <>
                   <select className="nb-select" value={startMode} onChange={(e) => setStartMode(e.target.value as StartMode)}>
                     <option value="scheduled">Időzített, tokennel</option>
+                    <option value="day">Csak a nap, aznap bármikor indítható</option>
                     <option value="online">Azonnali online, tokennel</option>
                     <option value="local">Helyi, egy gépen</option>
                   </select>
@@ -504,10 +519,21 @@ export const CalendarView: React.FC<{
                   </div>
                 </>
               ) : (
-                <label className="flex items-center gap-2 text-sm font-bold">
-                  <input type="checkbox" checked={shareOwn} onChange={(e) => setShareOwn(e.target.checked)} />
-                  Szoba és token másoknak
-                </label>
+                <>
+                  <label className="flex items-start gap-2 text-sm font-bold">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={dayOnly}
+                      onChange={(e) => setDayOnly(e.target.checked)}
+                    />
+                    <span>Csak a nap van megadva. Aznap bármikor elindíthatod a tokent.</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-sm font-bold">
+                    <input type="checkbox" checked={shareOwn} onChange={(e) => setShareOwn(e.target.checked)} />
+                    Szoba és token másoknak
+                  </label>
+                </>
               )}
               <div className="flex gap-2">
                 <button type="button" className="nb-btn" onClick={() => void saveEvent()}>Mentés</button>

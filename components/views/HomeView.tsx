@@ -15,6 +15,8 @@ import { testRideRouteId } from '../../utils/testRide';
 import { velodromeEventById, type VelodromeEventId } from '../../utils/velodromeEvents';
 import { velodromeEventRoute, worldProfileRoute } from '../../utils/worldRoute';
 import { fetchCalendar, type CalendarEvent } from '../../services/calendarService';
+import { isAdmin } from '../../services/rolePermissions';
+import { isDayPlan } from '../../utils/dayPlan';
 import {
   defaultTestRideWorkoutId,
   TEST_RIDE_FREERIDE_ID,
@@ -61,16 +63,23 @@ function formatRemain(ms: number): string {
   return `${s} mp`;
 }
 
-function eventTiming(event: CalendarEvent, now: number): { timeLabel: string | null; remainLabel: string | null } {
+function eventTiming(event: CalendarEvent, now: number): { timeLabel: string | null; remainLabel: string | null; startable: boolean } {
   const start = new Date(event.scheduledAt).getTime();
-  if (Number.isNaN(start)) return { timeLabel: null, remainLabel: null };
+  if (Number.isNaN(start)) return { timeLabel: null, remainLabel: null, startable: true };
+  if (isDayPlan(event.startMode)) {
+    const end = start + 24 * 60 * 60 * 1000;
+    const dayLabel = new Date(start).toLocaleDateString('hu-HU');
+    if (now < start) return { timeLabel: dayLabel, remainLabel: `még ${formatRemain(start - now)}`, startable: false };
+    if (now < end) return { timeLabel: dayLabel, remainLabel: 'aznap bármikor indítható', startable: true };
+    return { timeLabel: dayLabel, remainLabel: 'a nap lejárt', startable: false };
+  }
   const timeLabel = new Date(start).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
-  if (now < start) return { timeLabel, remainLabel: `még ${formatRemain(start - now)}` };
+  if (now < start) return { timeLabel, remainLabel: `még ${formatRemain(start - now)}`, startable: false };
   const durationMs = event.durationMin != null ? event.durationMin * 60_000 : null;
   if (durationMs != null && now < start + durationMs) {
-    return { timeLabel, remainLabel: `folyamatban · még ${formatRemain(start + durationMs - now)}` };
+    return { timeLabel, remainLabel: `folyamatban · még ${formatRemain(start + durationMs - now)}`, startable: true };
   }
-  return { timeLabel, remainLabel: 'az időpontja elérkezett' };
+  return { timeLabel, remainLabel: 'az időpontja elérkezett', startable: true };
 }
 
 export const HomeView: React.FC<{
@@ -79,6 +88,7 @@ export const HomeView: React.FC<{
   onStartEvent?: (event: CalendarEvent) => void;
 }> = ({ session, onNavigate, onStartEvent }) => {
   const athlete = /^athlete$/i.test(session.user.role);
+  const admin = isAdmin(session.user.role);
   const [look, setLook] = useState<RiderLook>(() => readLocalLook(session.user.id) || defaultLook(0));
   const [testDesign, setTestDesign] = useState<CourseDesignId>('tuscan');
   const [testWorkout, setTestWorkout] = useState(() => defaultTestRideWorkoutId('tuscan'));
@@ -89,6 +99,7 @@ export const HomeView: React.FC<{
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
+    if (!admin) return undefined;
     let cancelled = false;
     void loadCyclocrossWorkouts().then((items) => {
       if (!cancelled) setCycloWorkouts(items);
@@ -108,7 +119,7 @@ export const HomeView: React.FC<{
       setBuiltinRoutes(next);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [admin]);
 
   useEffect(() => {
     let cancelled = false;
@@ -241,14 +252,19 @@ export const HomeView: React.FC<{
                   </div>
                   {timing.timeLabel && (
                     <div className="mt-2 text-base font-black">
-                      Kezdés {timing.timeLabel}
+                      {isDayPlan(event.startMode) ? `Nap ${timing.timeLabel}` : `Kezdés ${timing.timeLabel}`}
                       {timing.remainLabel ? ` · ${timing.remainLabel}` : ''}
                     </div>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {onStartEvent && (
+                    {onStartEvent && timing.startable !== false && (
                       <button type="button" className="nb-btn text-xs" onClick={() => onStartEvent(event)}>
                         {timing.remainLabel?.startsWith('még ') ? 'Belépés' : 'Indítás'}
+                      </button>
+                    )}
+                    {onStartEvent && timing.startable === false && timing.remainLabel?.startsWith('még ') && (
+                      <button type="button" className="nb-btn text-xs" onClick={() => onStartEvent(event)}>
+                        Belépés
                       </button>
                     )}
                     <button type="button" className="nb-btn nb-btn-ghost text-xs" onClick={() => onNavigate('workouts')}>
@@ -297,6 +313,7 @@ export const HomeView: React.FC<{
         </button>
       </div>
 
+      {admin && (
       <div className="nb-card mt-4 p-4">
         <div className="nb-title text-xl sm:text-2xl">Tesztmenetek</div>
         <p className="mt-1 text-sm font-bold">Válaszd ki a pályát és az edzéstípust. A tesztedzés azonnal elindul.</p>
@@ -352,6 +369,7 @@ export const HomeView: React.FC<{
           </a>
         </div>
       </div>
+      )}
     </div>
   );
 };

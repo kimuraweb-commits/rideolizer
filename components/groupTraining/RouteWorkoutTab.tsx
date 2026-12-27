@@ -353,7 +353,7 @@ export const RouteWorkoutTab: React.FC<{
           <div className="space-y-3">
             {design === 'velodrome' ? (
               <div className="space-y-3">
-                <p className="text-sm font-bold">Válaszd ki a velodrom edzést. A sebességet a leadott teljesítmény adja, a pálya sík.</p>
+                <p className="text-sm font-bold">Válaszd ki a velodrom edzést. A sebességet a leadott teljesítmény adja, ha csak pulzusod van, a pulzuszóna. A pálya sík.</p>
                 <div className="grid gap-2 md:grid-cols-2">
                   {VELODROME_EVENTS.map((event) => (
                     <button
@@ -374,7 +374,7 @@ export const RouteWorkoutTab: React.FC<{
               </div>
             ) : (
             <>
-            <p className="text-sm font-bold">Szabad menet a választott világ pályáján. A sebességet a leadott teljesítmény és az emelkedő adja.</p>
+            <p className="text-sm font-bold">Szabad menet a választott világ pályáján. A sebességet a leadott teljesítmény és az emelkedő adja. Ha csak pulzusod van, a pulzuszóna.</p>
             {worldRoutes.length > 0 && (
               <div className="grid items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {worldRoutes.map((route) => {
