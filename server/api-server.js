@@ -10,6 +10,8 @@ const dotenv = require('dotenv');
 const { prisma } = require('./prismaClient');
 const { mountTrainingApi, attachTrainingLive } = require('./training-api');
 const { mountCalendarApi, riderWhere, canSeeRider } = require('./calendar-api');
+const { resolveCoachUserId, createAthleteLogin, linkAthleteToCoach } = require('./athleteAccount');
+const { registerAccount } = require('./registerAccount');
 const { buildGroupTcx } = require('./groupTcx');
 const { sendMail, publicAppUrl } = require('./mail');
 
@@ -241,8 +243,21 @@ app.post('/api/auth/reset-password', async (req, res) => {
   }
 });
 
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const user = await registerAccount(prisma, req.body || {});
+    const token = jwt.sign({ sub: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    res.status(201).json({ token, user: toFrontendUser(user) });
+  } catch (err) {
+    if (err && err.status) return res.status(err.status).json({ error: err.message });
+    console.error('Register error:', err);
+    res.status(500).json({ error: 'A regisztráció nem sikerült.' });
+  }
+});
+
 app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body || {};
+  const email = String(req.body?.email || '').trim();
+  const password = String(req.body?.password || '');
   if (!email || !password) return res.status(400).json({ error: 'Email és jelszó szükséges' });
   try {
     const devAdminEmail = process.env.ADMIN_EMAIL;
@@ -252,7 +267,9 @@ app.post('/api/auth/login', async (req, res) => {
       const token = jwt.sign({ sub: devUser.id, role: devUser.role }, JWT_SECRET, { expiresIn: '7d' });
       return res.json({ token, user: toFrontendUser(devUser) });
     }
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findFirst({
+      where: { OR: [{ email }, { email: email.toLowerCase() }] },
+    });
     if (!user || !user.passwordHash) return res.status(401).json({ error: 'Hibás email vagy jelszó' });
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) return res.status(401).json({ error: 'Hibás email vagy jelszó' });
@@ -538,16 +555,41 @@ app.post('/api/group-kids', authenticate, requireRole('ADMIN', 'ORGANIZER'), asy
       hrZones: b.hrZones ?? null,
       lastTestFileName: b.lastTestFileName ?? null,
       lastTestAt: b.lastTestAt ? new Date(b.lastTestAt) : null,
-      coachId: req.user.id,
       tpAthleteId: b.tpAthleteId != null ? String(b.tpAthleteId).slice(0, 80) : null,
       syncStatus: b.syncStatus != null ? String(b.syncStatus).slice(0, 40) : 'none',
     };
     if (!data.name) return res.status(400).json({ error: 'Név kötelező.' });
-    const kid = b.id
-      ? await prisma.groupKid.update({ where: { id: b.id }, data })
-      : await prisma.groupKid.create({ data });
-    res.json(kid);
+    const coachUserId = await resolveCoachUserId(prisma, req.user);
+    if (b.id) {
+      const existing = await prisma.groupKid.findUnique({ where: { id: b.id } });
+      if (!existing) return res.status(404).json({ error: 'A résztvevő nem található.' });
+      let login = null;
+      let userId = existing.userId;
+      if (!userId) {
+        login = await createAthleteLogin(prisma, { name: data.name, email: b.email, password: b.password });
+        userId = login.user.id;
+      } else if (existing.name !== data.name) {
+        await prisma.user.update({ where: { id: userId }, data: { name: data.name } });
+      }
+      const kid = await prisma.groupKid.update({
+        where: { id: b.id },
+        data: { ...data, userId, coachId: existing.coachId || coachUserId },
+      });
+      if (userId) await linkAthleteToCoach(prisma, { athleteUserId: userId, riderId: kid.id, coachUserId });
+      return res.json({
+        ...serializeKid(kid),
+        loginEmail: login?.email || null,
+        loginPassword: login?.password || null,
+      });
+    }
+    const login = await createAthleteLogin(prisma, { name: data.name, email: b.email, password: b.password });
+    const kid = await prisma.groupKid.create({
+      data: { ...data, userId: login.user.id, coachId: coachUserId },
+    });
+    await linkAthleteToCoach(prisma, { athleteUserId: login.user.id, riderId: kid.id, coachUserId });
+    res.json({ ...serializeKid(kid), loginEmail: login.email, loginPassword: login.password });
   } catch (err) {
+    if (err && err.status) return res.status(err.status).json({ error: err.message });
     console.error('POST /api/group-kids', err);
     res.status(500).json({ error: 'Hiba a résztvevő mentésekor.' });
   }

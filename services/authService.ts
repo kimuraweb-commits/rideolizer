@@ -97,6 +97,30 @@ export const authService = {
     return localStorage.getItem(TOKEN_KEY);
   },
 
+  register: async (input: { name: string; email: string; password: string; role: 'athlete' | 'organizer' }): Promise<UserSession> => {
+    const base = API_BASE_URL ? `${API_BASE_URL}` : '';
+    const res = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'A regisztráció nem sikerült.');
+    }
+    const data = await res.json();
+    const user = data.user as User;
+    const role = (user.role as string).toUpperCase();
+    if (role === 'ADMIN') user.role = 'admin';
+    if (role === 'COACH') user.role = 'coach';
+    if (role === 'ATHLETE') user.role = 'athlete';
+    if (role === 'ORGANIZER') user.role = 'organizer';
+    const session: UserSession = { user, isAuthenticated: true };
+    authService.setAuthToken(data.token);
+    authService.setCurrentSession(session);
+    return session;
+  },
+
   // Login against backend API
   login: async (email: string, password: string): Promise<UserSession> => {
     const base = API_BASE_URL ? `${API_BASE_URL}` : '';

@@ -1595,9 +1595,12 @@ export const GroupTrainingView: React.FC<{
                 setKidFormOpen(false);
               }}
               onSave={async (input) => {
-                await upsertGroupKid(input);
+                const saved = await upsertGroupKid(input);
                 setEditingKid(null);
                 setKidFormOpen(false);
+                if (saved.loginEmail && saved.loginPassword) {
+                  setSavedNotice(`${saved.name} bekerült az adatbázisba. Belépés: ${saved.loginEmail} / ${saved.loginPassword}`);
+                }
                 await refreshKids();
               }}
             />

@@ -16,5 +16,14 @@
   "login.submit": "Login",
   "login.submitting": "Logging in...",
   "login.error": "Invalid email or password",
-  "login.subtitle": "Sign in with your email and password."
+  "login.subtitle": "Sign in with your email and password.",
+  "login.register": "Register",
+  "login.registering": "Creating account...",
+  "login.registerSubtitle": "Create an account with your name, email, and password.",
+  "login.name": "Name",
+  "login.role": "Role",
+  "login.roleAthlete": "Athlete",
+  "login.roleOrganizer": "Organizer",
+  "login.haveAccount": "I already have an account",
+  "login.noAccount": "No account yet?"
 }

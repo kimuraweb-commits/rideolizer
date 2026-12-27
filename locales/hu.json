@@ -16,5 +16,14 @@
   "login.submit": "Bejelentkezés",
   "login.submitting": "Bejelentkezés...",
   "login.error": "Hibás email vagy jelszó",
-  "login.subtitle": "Jelentkezz be az email címeddel és jelszavaddal."
+  "login.subtitle": "Jelentkezz be az email címeddel és jelszavaddal.",
+  "login.register": "Regisztráció",
+  "login.registering": "Regisztráció...",
+  "login.registerSubtitle": "Hozz létre egy fiókot névvel, e-maillel és jelszóval.",
+  "login.name": "Név",
+  "login.role": "Szerep",
+  "login.roleAthlete": "Sportoló",
+  "login.roleOrganizer": "Szervező",
+  "login.haveAccount": "Már van fiókom",
+  "login.noAccount": "Nincs még fiókod?"
 }

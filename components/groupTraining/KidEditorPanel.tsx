@@ -4,6 +4,7 @@ import { GroupKid, ManualZone } from '../../types/groupTraining';
 import { GroupKidInput } from '../../services/groupTrainingService';
 import { buildZonesForKid, zonesToManual } from '../../utils/groupZones';
 import { extractGroupTestMetricsFromFit } from '../../utils/parsers/groupTestFitParser';
+import { athleteLoginFromName } from '../../utils/athleteLogin';
 
 interface KidEditorPanelProps {
   initial?: Partial<GroupKid>;
@@ -26,7 +27,11 @@ export const KidEditorPanel: React.FC<KidEditorPanelProps> = ({ initial, onSave,
     hrZones: initial?.hrZones ?? null,
     lastTestFileName: initial?.lastTestFileName ?? null,
     lastTestAt: initial?.lastTestAt ?? null,
+    email: initial?.userId ? '' : athleteLoginFromName(initial?.name || '').email,
+    password: initial?.userId ? '' : athleteLoginFromName(initial?.name || '').password,
   });
+  const [loginTouched, setLoginTouched] = useState(false);
+  const needsLogin = !initial?.userId;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [showZones, setShowZones] = useState(false);
@@ -125,8 +130,37 @@ export const KidEditorPanel: React.FC<KidEditorPanelProps> = ({ initial, onSave,
         <label className="text-xs text-slate-400 sm:col-span-2">
           Név
           <input className="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
-            value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+            value={form.name} onChange={(e) => {
+              const name = e.target.value;
+              const login = athleteLoginFromName(name);
+              setForm((f) => ({
+                ...f,
+                name,
+                email: !initial?.userId && !loginTouched ? login.email : f.email,
+                password: !initial?.userId && !loginTouched ? login.password : f.password,
+              }));
+            }} />
         </label>
+        {needsLogin && (
+          <>
+            <label className="text-xs text-slate-400">
+              E-mail
+              <input className="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                value={form.email || ''} onChange={(e) => {
+                  setLoginTouched(true);
+                  setForm((f) => ({ ...f, email: e.target.value }));
+                }} />
+            </label>
+            <label className="text-xs text-slate-400">
+              Jelszó
+              <input className="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"
+                value={form.password || ''} onChange={(e) => {
+                  setLoginTouched(true);
+                  setForm((f) => ({ ...f, password: e.target.value }));
+                }} />
+            </label>
+          </>
+        )}
         <label className="text-xs text-slate-400">
           Súly (kg)
           <input type="number" className="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-slate-100"

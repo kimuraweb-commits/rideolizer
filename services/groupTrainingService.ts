@@ -142,6 +142,13 @@ export type GroupKidInput = {
   hrZones?: ManualZone[] | null;
   lastTestFileName?: string | null;
   lastTestAt?: string | null;
+  email?: string | null;
+  password?: string | null;
+};
+
+export type GroupKidSave = GroupKid & {
+  loginEmail?: string | null;
+  loginPassword?: string | null;
 };
 
 export async function saveSelfRiderMetrics(input: {
@@ -210,7 +217,7 @@ export async function ensureSelfRider(user: { id: string; name?: string | null }
   return kid;
 }
 
-export async function upsertGroupKid(input: GroupKidInput): Promise<GroupKid> {
+export async function upsertGroupKid(input: GroupKidInput): Promise<GroupKidSave> {
   const payload = {
     ...input,
     name: input.name.trim(),
@@ -222,8 +229,13 @@ export async function upsertGroupKid(input: GroupKidInput): Promise<GroupKid> {
       headers: authHeaders(),
       body: JSON.stringify(payload),
     });
+    const body = await res.json().catch(() => ({}));
     if (res.ok) {
-      const kid = normalizeKid(await res.json());
+      const kid = {
+        ...normalizeKid(body),
+        loginEmail: body.loginEmail ?? null,
+        loginPassword: body.loginPassword ?? null,
+      };
       const kids = loadGroupKidsLocal();
       const idx = kids.findIndex((k) => k.id === kid.id);
       if (idx >= 0) kids[idx] = kid;
@@ -231,7 +243,12 @@ export async function upsertGroupKid(input: GroupKidInput): Promise<GroupKid> {
       saveKidsLocal(kids);
       return kid;
     }
-  } catch { /* fallback */ }
+    if (res.status >= 400 && res.status < 500) {
+      throw new Error(body.error || 'A résztvevő nem menthető.');
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message && err.message !== 'Failed to fetch') throw err;
+  }
 
   const kids = loadGroupKidsLocal();
   const now = new Date().toISOString();
