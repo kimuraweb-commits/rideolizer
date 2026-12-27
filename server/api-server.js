@@ -14,7 +14,7 @@ const { buildGroupTcx } = require('./groupTcx');
 const { sendMail, publicAppUrl } = require('./mail');
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
-dotenv.config({ path: path.join(__dirname, '..', '.env.local'), override: true });
+dotenv.config({ path: path.join(__dirname, '..', '.env.local'), override: !process.env.RENDER });
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3002;

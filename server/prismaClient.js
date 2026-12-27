@@ -3,7 +3,7 @@ const dotenv = require('dotenv');
 const { PrismaClient } = require('@prisma/client');
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
-dotenv.config({ path: path.join(__dirname, '..', '.env.local'), override: true });
+dotenv.config({ path: path.join(__dirname, '..', '.env.local'), override: !process.env.RENDER });
 
 function resolveDatabaseUrl() {
   let dbUrl = (process.env.DATABASE_URL || '').trim();
@@ -26,7 +26,12 @@ function resolveDatabaseUrl() {
 
   if (process.env.RENDER && dbUrl.includes('mysql.rackhost.hu')) {
     console.error(
-      'FIGYELEM: mysql.rackhost.hu a Renderen 127.0.0.1-re mutat – használd az API-t Rackhoston (localhost MySQL), vagy engedélyezd a távoli MySQL-t.'
+      'FIGYELEM: mysql.rackhost.hu a Renderen 127.0.0.1-re mutat – a start script SSH tunnelt használ, a DATABASE_URL legyen 127.0.0.1:3307.'
+    );
+  }
+  if (process.env.RENDER && /@(91\.227\.138\.34|wh06\.rackhost\.hu)(:|\/)/.test(dbUrl)) {
+    console.error(
+      'FIGYELEM: a Rackhost MySQL publikus 3306-os portja zárva van. A Render start SSH tunnelt nyit, és a DATABASE_URL-t 127.0.0.1:3307-re írja.'
     );
   }
   return dbUrl;
@@ -39,8 +44,8 @@ if (!dbUrl) {
   console.error('ERROR: DATABASE_URL environment variable is not set!');
   if (process.env.RENDER) {
     console.error('Render → velonizer → Environment → Add Variable:');
-    console.error('  DATABASE_URL = mysql://c6675velonizer:JELSZO@91.227.138.34:3306/c6675velonizer');
-    console.error('Vagy külön: MYSQL_USER, MYSQL_PASSWORD, MYSQL_HOST, MYSQL_DATABASE');
+    console.error('  DATABASE_URL = mysql://c6675velonizer:JELSZO@127.0.0.1:3307/c6675velonizer');
+    console.error('  SSH_PASSWORD, RACKHOST_SSH_USER, RACKHOST_SSH_HOST a tunnelhez');
   } else {
     console.error('Local: .env.local vagy npm run db:tunnel (Mac fejlesztéshez).');
   }

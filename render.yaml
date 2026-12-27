@@ -1,11 +1,12 @@
-# Render Blueprint – Velonizer
+# Render Blueprint – Rideolizer / Velonizer
 # https://render.com/docs/blueprint-spec
 #
-# Deploy után a Dashboard → velonizer → Environment:
-#   DATABASE_URL = mysql://c6675velonizer:JELSZO@91.227.138.34:3306/c6675velonizer
-#   (NE mysql.rackhost.hu – az 127.0.0.1, csak a szerveren belül jó)
-#   Rackhost: Távoli MySQL → engedélyezd a Render Frankfurt outbound IP-ket
-#   AUTH_JWT_SECRET, GEMINI_API_KEY, ADMIN_PASSWORD → titkos értékek
+# A Rackhost MySQL 3306-os portja kívülről zárva van. A Render Frankfurt
+# szolgáltatás SSH tunnelt nyit a wh06.rackhost.hu gépre, ugyanúgy, mint a Mac.
+#
+# Dashboard → Environment (titkos értékek, NE commitold):
+#   DATABASE_URL, AUTH_JWT_SECRET, ADMIN_PASSWORD, GEMINI_API_KEY,
+#   SSH_PASSWORD, RACKHOST_SSH_USER, RACKHOST_SSH_HOST
 
 services:
   - type: web
@@ -13,14 +14,17 @@ services:
     runtime: node
     region: frankfurt
     plan: free
+    healthCheckPath: /api/health
 
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     # NE használj prisma migrate deploy-ot (régi PostgreSQL migrációk; séma már Rackhoston van)
     startCommand: npm run start:prod
 
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22.22.0"
       - key: DATABASE_URL
         sync: false
       - key: AUTH_JWT_SECRET
@@ -30,4 +34,10 @@ services:
       - key: ADMIN_EMAIL
         value: kimuraweb@gmail.com
       - key: ADMIN_PASSWORD
+        sync: false
+      - key: RACKHOST_SSH_USER
+        value: c6675rideolizer
+      - key: RACKHOST_SSH_HOST
+        value: wh06.rackhost.hu
+      - key: SSH_PASSWORD
         sync: false
