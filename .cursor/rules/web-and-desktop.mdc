@@ -1,0 +1,13 @@
+---
+description: Velonizer web and Mac desktop share one codebase; every product change applies to both
+alwaysApply: true
+---
+
+# Web + asztali app együtt
+
+A Velonizer webes felület és a Mac asztali app **ugyanazt a forráskódot** használja. Nincs külön másolat.
+
+- UI, API, Prisma, riport, tesztek: egy helyen módosítsd (`App.tsx`, `components/`, `server/`, `prisma/`).
+- Az asztali app (`electron/`, `npm run desktop`, `~/Applications/Velonizer.app`) ezt a közös kódot tölti be.
+- Ne készíts párhuzamos desktop-only vagy web-only forkot, hacsak a kérés kifejezetten platformspecifikus (pl. SSH tunnel, ablakkezelés).
+- Változtatás után a web (`npm run dev`) és az asztali app is ugyanazt a viselkedést kapja. Az asztali app indításkor újraépíti a frontendet, ha a forrás újabb.

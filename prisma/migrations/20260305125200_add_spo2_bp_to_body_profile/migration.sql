@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "BodyProfile" ADD COLUMN "spo2" DOUBLE PRECISION,
+ADD COLUMN "systolic" INTEGER,
+ADD COLUMN "diastolic" INTEGER;

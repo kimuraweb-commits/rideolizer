@@ -1,0 +1,318 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  ADMIN
+  ATHLETE
+  ORGANIZER
+}
+
+enum TokenType {
+  INVITE
+  PASSWORD_RESET
+  REFRESH
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  role         Role     @default(ATHLETE)
+  locale       String?  @default("hu")
+  passwordHash String?
+  avatarLook   Json?
+  tokens       Token[]
+  rider        GroupKid?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([role])
+  @@map("rz_user")
+}
+
+model Token {
+  id        String    @id @default(cuid())
+  type      TokenType
+  value     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  usedAt    DateTime?
+
+  @@map("rz_token")
+}
+
+/// Bringás / résztvevő. A csoportos edzés ezt a listát használja.
+model GroupKid {
+  id               String   @id @default(cuid())
+  userId           String?  @unique
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name             String
+  weightKg         Float?
+  heightCm         Float?
+  test10minWatt    Int?
+  test1minWatt     Int?
+  thresholdHr      Int?
+  maxHr            Int?
+  ftp              Int?
+  powerZones       Json?
+  hrZones          Json?
+  lastTestFileName String?
+  lastTestAt       DateTime?
+  coachId          String?
+  tpAthleteId      String?  @db.VarChar(80)
+  syncStatus       String?  @db.VarChar(40)
+  avatarLook       Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  workouts         GroupWorkoutFile[]
+
+  @@index([coachId])
+  @@index([name])
+  @@map("rz_rider")
+}
+
+model GroupWorkoutFile {
+  id           String   @id @default(cuid())
+  kidId        String
+  kid          GroupKid @relation(fields: [kidId], references: [id], onDelete: Cascade)
+  kidName      String?
+  startedAt    DateTime
+  endedAt      DateTime
+  durationSec  Int
+  fileName     String?
+  filePath     String?
+  tcxContent   String?  @db.LongText
+  avgPower     Int?
+  avgHr        Int?
+  maxPower     Int?
+  maxHrReached Int?
+  track        Json?
+  workoutPlan  Json?
+  eventId      String?
+  createdAt    DateTime @default(now())
+
+  @@index([kidId])
+  @@index([startedAt])
+  @@index([eventId])
+  @@map("rz_workout_file")
+}
+
+model GroupWorkoutLibraryItem {
+  id             String   @id @default(cuid())
+  name           String
+  plan           Json
+  sourceFileName String?
+  coachId        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([coachId])
+  @@map("rz_workout_library")
+}
+
+model RouteLibraryItem {
+  id        String   @id @default(cuid())
+  name      String
+  gpx       String   @db.LongText
+  world     String?  @db.VarChar(32)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("rz_route")
+}
+
+model TrainingGroup {
+  id        String   @id @default(cuid())
+  name      String
+  coachId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members   TrainingGroupMember[]
+
+  @@index([coachId])
+  @@map("rz_group")
+}
+
+model TrainingGroupMember {
+  id        String        @id @default(cuid())
+  groupId   String
+  group     TrainingGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  athleteId String
+  createdAt DateTime      @default(now())
+
+  @@unique([groupId, athleteId])
+  @@index([athleteId])
+  @@map("rz_group_member")
+}
+
+model TrainingConsent {
+  id          String   @id @default(cuid())
+  athleteId   String
+  coachId     String
+  liveAllowed Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([athleteId, coachId])
+  @@map("rz_consent")
+}
+
+model TrainingRoom {
+  id          String   @id @default(cuid())
+  name        String
+  hostUserId  String
+  scheduledAt DateTime
+  workoutName String?
+  plan        Json?
+  eventId     String?
+  startMode   String?  @db.VarChar(20)
+  rideMode    String?  @db.VarChar(20)
+  routeId     String?
+  status      String?  @db.VarChar(20)
+  createdAt   DateTime @default(now())
+  members     TrainingRoomMember[]
+  tokens      TrainingRoomToken[]
+
+  @@index([hostUserId])
+  @@index([scheduledAt])
+  @@index([eventId])
+  @@map("rz_room")
+}
+
+model TrainingRoomMember {
+  id          String       @id @default(cuid())
+  roomId      String
+  room        TrainingRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId      String
+  athleteId   String?
+  displayName String
+  joinedAt    DateTime     @default(now())
+
+  @@unique([roomId, userId])
+  @@index([userId])
+  @@map("rz_room_member")
+}
+
+model TrainingRoomToken {
+  id        String       @id @default(cuid())
+  roomId    String
+  room      TrainingRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  token     String       @unique
+  createdBy String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([roomId])
+  @@map("rz_room_token")
+}
+
+model Translation {
+  id     String @id @default(cuid())
+  key    String
+  locale String
+  value  String
+
+  @@unique([key, locale])
+  @@index([locale])
+  @@map("rz_translation")
+}
+
+model CoachLink {
+  id                String    @id @default(cuid())
+  athleteUserId     String
+  riderId           String
+  coachUserId       String
+  status            String    @default("pending") @db.VarChar(20)
+  requestedByUserId String
+  createdAt         DateTime  @default(now())
+  respondedAt       DateTime?
+
+  @@unique([athleteUserId, coachUserId])
+  @@index([coachUserId])
+  @@index([riderId])
+  @@map("rz_coach_link")
+}
+
+model CalendarEvent {
+  id              String   @id @default(cuid())
+  title           String
+  notes           String?  @db.Text
+  scheduledAt     DateTime
+  durationMin     Int?
+  createdByUserId String
+  hostUserId      String
+  startMode       String   @db.VarChar(20)
+  rideMode        String   @db.VarChar(20)
+  routeId         String?
+  routeName       String?
+  plan            Json?
+  roomId          String?
+  status          String   @default("planned") @db.VarChar(20)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  participants    CalendarParticipant[]
+
+  @@index([scheduledAt])
+  @@index([hostUserId])
+  @@index([roomId])
+  @@map("rz_calendar_event")
+}
+
+model CalendarParticipant {
+  id      String        @id @default(cuid())
+  eventId String
+  event   CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  riderId String
+  userId  String?
+  status  String        @default("invited") @db.VarChar(20)
+
+  @@unique([eventId, riderId])
+  @@index([userId])
+  @@index([riderId])
+  @@map("rz_calendar_participant")
+}
+
+model AppNotification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String    @db.VarChar(40)
+  title     String
+  body      String    @db.Text
+  eventId   String?
+  roomId    String?
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("rz_notification")
+}
+
+model TrainingRide {
+  id          String   @id @default(cuid())
+  userId      String
+  athleteId   String?
+  roomId      String?
+  startedAt   DateTime
+  endedAt     DateTime
+  durationSec Int
+  ftp         Int
+  avgPower    Int?
+  avgHr       Int?
+  plan        Json?
+  track       Json?
+  synced      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([roomId])
+  @@index([athleteId])
+  @@map("rz_ride")
+}

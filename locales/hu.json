@@ -1,0 +1,20 @@
+{
+  "common.email": "Email",
+  "common.password": "Jelszó",
+  "common.hungarian": "Magyar",
+  "common.english": "English",
+  "profile.changePassword": "Jelszó módosítása",
+  "profile.currentPassword": "Jelenlegi jelszó",
+  "profile.newPassword": "Új jelszó",
+  "profile.confirmPassword": "Új jelszó megerősítése",
+  "profile.updatePassword": "Jelszó frissítése",
+  "profile.passwordMismatch": "Az új jelszavak nem egyeznek.",
+  "profile.passwordUpdated": "Jelszó sikeresen frissítve.",
+  "profile.passwordError": "Hiba a jelszó módosításakor.",
+  "profile.saving": "Mentés...",
+  "profile.selectLanguage": "Válassz nyelvet",
+  "login.submit": "Bejelentkezés",
+  "login.submitting": "Bejelentkezés...",
+  "login.error": "Hibás email vagy jelszó",
+  "login.subtitle": "Jelentkezz be az email címeddel és jelszavaddal."
+}

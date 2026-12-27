@@ -1,0 +1,91 @@
+{
+  "name": "rideolizer",
+  "version": "1.0.0",
+  "private": true,
+  "main": "electron/main.js",
+  "homepage": "./",
+  "dependencies": {
+    "@prisma/adapter-mariadb": "^7.8.0",
+    "@prisma/adapter-pg": "^7.4.0",
+    "@prisma/client": "^7.4.0",
+    "@vitejs/plugin-react": "^4.2.0",
+    "bcryptjs": "^3.0.3",
+    "buffer": "^6.0.3",
+    "cors": "^2.8.5",
+    "csv-parse": "^6.2.1",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^0.263.1",
+    "nodemailer": "^11.2.0",
+    "pg": "^8.18.0",
+    "prisma": "^7.4.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "tailwindcss": "^3.4.1",
+    "three": "^0.188.0",
+    "vite": "^7.2.6",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "concurrently": "^8.2.0",
+    "cross-env": "^7.0.3",
+    "electron": "^39.2.6",
+    "electron-builder": "^24.9.1",
+    "typescript": "^5.0.2",
+    "wait-on": "^7.2.0"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "scripts": {
+    "start": "vite",
+    "api": "node server/api-server.js",
+    "dev": "concurrently -k \"npm run api\" \"wait-on http://localhost:3002/api/health && npm start\"",
+    "dev:rackhost": "bash scripts/start-mysql-tunnel.sh && npm run dev",
+    "dev:full": "bash scripts/start-mysql-tunnel.sh && npm run dev",
+    "db:push": "prisma db push",
+    "db:use-rackhost": "node scripts/use-rackhost-db.js",
+    "db:use-supabase": "node scripts/use-supabase-db.js",
+    "db:tunnel": "bash scripts/start-mysql-tunnel.sh",
+    "db:tunnel:stop": "pkill -f 'ssh.*3307:127.0.0.1:3306' || true; rm -f .mysql-tunnel.pid",
+    "db:tunnel:watch": "bash scripts/watch-mysql-tunnel.sh",
+    "db:tunnel:watch:once": "bash scripts/watch-mysql-tunnel.sh --once",
+    "db:tunnel:watch:stop": "if [ -f .mysql-tunnel-watch.pid ]; then kill \"$(cat .mysql-tunnel-watch.pid)\" 2>/dev/null || true; rm -f .mysql-tunnel-watch.pid; fi",
+    "db:migrate-rackhost": "prisma generate && prisma db push",
+    "db:build-rackhost-sql": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script -o mentes/01-schema.sql && node scripts/generateMysqlDataSql.js",
+    "build": "prisma generate && vite build",
+    "build:check": "tsc --noEmit",
+    "test": "node --import ./tests/register-ts.mjs --test tests/*.test.ts",
+    "build:render": "prisma generate && vite build",
+    "build:ci": "npm install --include=dev && npm run build:render",
+    "start:prod": "node server/api-server.js",
+    "rackhost:upload": "bash scripts/rackhost-upload.sh",
+    "render:start": "node server/api-server.js",
+    "electron:dev": "concurrently -k \"npm run api\" \"cross-env BROWSER=none npm start\" \"wait-on http://localhost:5173 && electron .\"",
+    "electron:build": "npm run build && electron-builder",
+    "desktop": "electron .",
+    "desktop:install-mac": "bash scripts/install-mac-desktop.sh"
+  },
+  "build": {
+    "appId": "com.velonizer.app",
+    "productName": "Velonizer",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server/**/*",
+      "prisma/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "assets"
+    },
+    "mac": {
+      "extendInfo": {
+        "NSBluetoothAlwaysUsageDescription": "Az alkalmazás Bluetooth eszközökhöz (wattmérő, pulzusmérő, pedálfordulat szenzor) való csatlakozáshoz szükséges Bluetooth hozzáférés.",
+        "NSBluetoothPeripheralUsageDescription": "Az alkalmazás Bluetooth eszközökhöz (wattmérő, pulzusmérő, pedálfordulat szenzor) való csatlakozáshoz szükséges Bluetooth hozzáférés."
+      }
+    }
+  }
+}

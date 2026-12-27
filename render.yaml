@@ -1,0 +1,33 @@
+# Render Blueprint – Velonizer
+# https://render.com/docs/blueprint-spec
+#
+# Deploy után a Dashboard → velonizer → Environment:
+#   DATABASE_URL = mysql://c6675velonizer:JELSZO@91.227.138.34:3306/c6675velonizer
+#   (NE mysql.rackhost.hu – az 127.0.0.1, csak a szerveren belül jó)
+#   Rackhost: Távoli MySQL → engedélyezd a Render Frankfurt outbound IP-ket
+#   AUTH_JWT_SECRET, GEMINI_API_KEY, ADMIN_PASSWORD → titkos értékek
+
+services:
+  - type: web
+    name: velonizer
+    runtime: node
+    region: frankfurt
+    plan: free
+
+    buildCommand: npm install && npm run build
+    # NE használj prisma migrate deploy-ot (régi PostgreSQL migrációk; séma már Rackhoston van)
+    startCommand: npm run start:prod
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        value: kimuraweb@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false

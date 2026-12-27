@@ -1,0 +1,20 @@
+{
+  "common.email": "Email",
+  "common.password": "Password",
+  "common.hungarian": "Magyar",
+  "common.english": "English",
+  "profile.changePassword": "Change password",
+  "profile.currentPassword": "Current password",
+  "profile.newPassword": "New password",
+  "profile.confirmPassword": "Confirm new password",
+  "profile.updatePassword": "Update password",
+  "profile.passwordMismatch": "New passwords do not match.",
+  "profile.passwordUpdated": "Password successfully updated.",
+  "profile.passwordError": "Error changing password.",
+  "profile.saving": "Saving...",
+  "profile.selectLanguage": "Select language",
+  "login.submit": "Login",
+  "login.submitting": "Logging in...",
+  "login.error": "Invalid email or password",
+  "login.subtitle": "Sign in with your email and password."
+}

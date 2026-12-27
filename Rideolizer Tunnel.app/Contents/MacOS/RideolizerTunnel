@@ -1,0 +1,36 @@
+#!/bin/bash
+# Dockos indító: megnyitja a Terminált, és a projekthez linkelt tunnel fájlt futtatja.
+set -euo pipefail
+
+MACOS_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_DIR="$(cd "$MACOS_DIR/../.." && pwd)"
+LINKED_COMMAND="$APP_DIR/Contents/Resources/Rideolizer-tunnel.command"
+FALLBACK_ROOT="/Users/nagyzsolt/Documents/Weboldalak/rideolizer"
+
+resolve_command() {
+  local candidate="$1"
+  if [ -L "$candidate" ] || [ -f "$candidate" ]; then
+    local resolved
+    resolved="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$candidate")"
+    if [ -f "$resolved" ]; then
+      printf '%s\n' "$resolved"
+      return 0
+    fi
+  fi
+  return 1
+}
+
+COMMAND=""
+if COMMAND="$(resolve_command "$LINKED_COMMAND")"; then
+  :
+elif COMMAND="$(resolve_command "$APP_DIR/../Rideolizer-tunnel.command")"; then
+  :
+elif COMMAND="$(resolve_command "$FALLBACK_ROOT/Rideolizer-tunnel.command")"; then
+  :
+else
+  osascript -e 'display alert "Rideolizer Tunnel" message "A tunnel indítófájl nem található. Tartsd az appot a Rideolizer mappában, vagy tedd a Dockra onnan." as critical'
+  exit 1
+fi
+
+chmod +x "$COMMAND" 2>/dev/null || true
+open -a Terminal "$COMMAND"

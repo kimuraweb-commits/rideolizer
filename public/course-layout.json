@@ -1,0 +1,914 @@
+{
+  "tuscan": {
+    "far": {
+      "hillTown": {
+        "scale": 1.3,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "cypress": {
+        "scale": 1.3,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "mid": {
+      "house1": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house2": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house3": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house4": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house5": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house6": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house7": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house8": {
+        "scale": 1.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "bridge": {
+        "scale": 1.3,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "near": {
+      "house1": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house2": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house3": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house4": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house5": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house6": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house7": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house8": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "cypress": {
+        "scale": 0.85,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "bridge": {
+        "scale": 1.7,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "vineyard": {
+        "scale": 1.8,
+        "density": 1.2,
+        "overlap": true,
+        "margin": 0
+      },
+      "pine": {
+        "scale": 1.5,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "olive": {
+        "scale": 2.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "stream": {
+        "scale": 1.3,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "roadside": {
+      "wall": {
+        "scale": 1.8,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "pine": {
+        "scale": 1.15,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house1": {
+        "scale": 1.8,
+        "density": 1.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "house2": {
+        "scale": 1.7,
+        "density": 1.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "house3": {
+        "scale": 1.8,
+        "density": 1.1,
+        "overlap": true,
+        "margin": 0
+      },
+      "house4": {
+        "scale": 1.65,
+        "density": 1.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "house5": {
+        "scale": 2.5,
+        "density": 0.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "house6": {
+        "scale": 1.65,
+        "density": 1.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "house7": {
+        "scale": 1.65,
+        "density": 0.75,
+        "overlap": true,
+        "margin": 0
+      },
+      "house8": {
+        "scale": 2.15,
+        "density": 0.55,
+        "overlap": true,
+        "margin": 0
+      },
+      "car1": {
+        "scale": 2.5,
+        "density": 0.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "car2": {
+        "scale": 2.75,
+        "density": 0.45,
+        "overlap": true,
+        "margin": 0
+      },
+      "car3": {
+        "scale": 2.7,
+        "density": 0.6,
+        "overlap": true,
+        "margin": 0
+      },
+      "car4": {
+        "scale": 2.05,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "car5": {
+        "scale": 2.55,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator1": {
+        "scale": 2.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator2": {
+        "scale": 2.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator3": {
+        "scale": 1.35,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator4": {
+        "scale": 2.75,
+        "density": 0.25,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator5": {
+        "scale": 2.05,
+        "density": 0.3,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "crowd": {
+      "spectator1": {
+        "scale": 0.85,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator2": {
+        "scale": 0.8,
+        "density": 1,
+        "overlap": false,
+        "margin": 0
+      },
+      "spectator3": {
+        "scale": 0.65,
+        "density": 1,
+        "overlap": false,
+        "margin": 0
+      },
+      "spectator4": {
+        "scale": 0.7,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator5": {
+        "scale": 0.7,
+        "density": 0.3,
+        "overlap": false,
+        "margin": 0
+      },
+      "spectator6": {
+        "scale": 0.55,
+        "density": 0.6,
+        "overlap": false,
+        "margin": 0
+      }
+    },
+    "frontCars": {
+      "car1": {
+        "scale": 1.25,
+        "density": 0.55,
+        "overlap": false,
+        "margin": 0
+      },
+      "car2": {
+        "scale": 1.25,
+        "density": 0.45,
+        "overlap": false,
+        "margin": 0
+      },
+      "car3": {
+        "scale": 1.35,
+        "density": 0.8,
+        "overlap": false,
+        "margin": 0
+      },
+      "car4": {
+        "scale": 0.95,
+        "density": 0.55,
+        "overlap": true,
+        "margin": 0
+      },
+      "car5": {
+        "scale": 1.25,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    }
+  },
+  "forest": {
+    "roadTrees": {
+      "tree1": {
+        "scale": 1.35,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree2": {
+        "scale": 1.2,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree3": {
+        "scale": 1.2,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree4": {
+        "scale": 1.15,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "roadside": {
+      "cheer": {
+        "scale": 1.45,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "frontMid": {
+      "mound": {
+        "scale": 1.3,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "frontLife": {
+      "crowd": {
+        "scale": 0.9,
+        "density": 1,
+        "overlap": false,
+        "margin": 0
+      },
+      "stag1": {
+        "scale": 1.55,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "stag2": {
+        "scale": 1.2,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "stag3": {
+        "scale": 1.4,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "stag4": {
+        "scale": 1.65,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "roe1": {
+        "scale": 1.45,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "frontTrees": {
+      "tree1": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree2": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree3": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree4": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree5": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree6": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree7": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree8": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree9": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree10": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree11": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tree12": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    }
+  },
+  "coast": {
+    "islands": {
+      "island1": {
+        "scale": 2,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "island2": {
+        "scale": 2,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "island3": {
+        "scale": 2,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "boats": {
+      "sail1": {
+        "scale": 1.55,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "sail2": {
+        "scale": 1.55,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "sail3": {
+        "scale": 1.55,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "farPalms": {
+      "palm1": {
+        "scale": 1.85,
+        "density": 2.4,
+        "overlap": true,
+        "margin": 0
+      },
+      "palm2": {
+        "scale": 1.85,
+        "density": 2.4,
+        "overlap": true,
+        "margin": 0
+      },
+      "palm3": {
+        "scale": 1.85,
+        "density": 2.4,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "rocks": {
+      "rock1": {
+        "scale": 1.2,
+        "density": 0.65,
+        "overlap": true,
+        "margin": 0
+      },
+      "rock2": {
+        "scale": 1.2,
+        "density": 0.65,
+        "overlap": true,
+        "margin": 0
+      },
+      "rock3": {
+        "scale": 1.2,
+        "density": 0.65,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "bays": {
+      "bay": {
+        "scale": 1.8,
+        "density": 0.3,
+        "overlap": true,
+        "margin": 0
+      }
+    }
+  },
+  "velodrome": {
+    "stand0": {
+      "spectator1": {
+        "scale": 1.35,
+        "density": 2.7,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator2": {
+        "scale": 1,
+        "density": 2.6,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator3": {
+        "scale": 1,
+        "density": 2.6,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator4": {
+        "scale": 1,
+        "density": 2.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator5": {
+        "scale": 1,
+        "density": 2.5,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "stand1": {
+      "spectator1": {
+        "scale": 1.55,
+        "density": 1.75,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator2": {
+        "scale": 1,
+        "density": 1.7,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator3": {
+        "scale": 1,
+        "density": 1.7,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "stand2": {
+      "spectator1": {
+        "scale": 1.35,
+        "density": 1.85,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator2": {
+        "scale": 1.25,
+        "density": 1.85,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator3": {
+        "scale": 1.2,
+        "density": 2.55,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator4": {
+        "scale": 1,
+        "density": 1.7,
+        "overlap": true,
+        "margin": 0
+      },
+      "spectator5": {
+        "scale": 1,
+        "density": 1.65,
+        "overlap": true,
+        "margin": 0
+      }
+    }
+  },
+  "cyclocross": {
+    "mid": {
+      "pine": {
+        "scale": 1.5,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "near": {
+      "pine": {
+        "scale": 2.05,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "pits": {
+      "motorhome": {
+        "scale": 2.25,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "camper": {
+        "scale": 2,
+        "density": 0.6,
+        "overlap": true,
+        "margin": 3
+      },
+      "caravan": {
+        "scale": 2.15,
+        "density": 0.65,
+        "overlap": true,
+        "margin": 0
+      },
+      "tentRed": {
+        "scale": 2.15,
+        "density": 0.45,
+        "overlap": true,
+        "margin": 6
+      },
+      "tentBlue": {
+        "scale": 2.3,
+        "density": 0.85,
+        "overlap": true,
+        "margin": 0
+      },
+      "booth": {
+        "scale": 1.9,
+        "density": 0.3,
+        "overlap": true,
+        "margin": 5
+      },
+      "pa": {
+        "scale": 2.7,
+        "density": 1.5,
+        "overlap": true,
+        "margin": 0
+      },
+      "horns": {
+        "scale": 2.4,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "frites": {
+        "scale": 2,
+        "density": 1,
+        "overlap": false,
+        "margin": 2
+      },
+      "barrel": {
+        "scale": 1.55,
+        "density": 1,
+        "overlap": false,
+        "margin": 0
+      },
+      "picnic": {
+        "scale": 1.65,
+        "density": 0.9,
+        "overlap": true,
+        "margin": 10
+      },
+      "fenceHorns": {
+        "scale": 2.05,
+        "density": 0.45,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "roadside": {
+      "tape": {
+        "scale": 1.55,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "crowd": {
+        "scale": 1.6,
+        "density": 1,
+        "overlap": false,
+        "margin": 0
+      },
+      "flags": {
+        "scale": 1.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "snacks": {
+        "scale": 1.15,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "woodCrowd": {
+        "scale": 1.7,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "plank": {
+        "scale": 1.95,
+        "density": 1,
+        "overlap": false,
+        "margin": 0
+      },
+      "hay": {
+        "scale": 2,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "mega": {
+        "scale": 1.45,
+        "density": 0.4,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "frontCrowd": {
+      "tape": {
+        "scale": 2.4,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "crowd": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "flags": {
+        "scale": 0.95,
+        "density": 1,
+        "overlap": true,
+        "margin": 10
+      },
+      "plank": {
+        "scale": 2.2,
+        "density": 1,
+        "overlap": false,
+        "margin": 3
+      },
+      "hay": {
+        "scale": 2.8,
+        "density": 1,
+        "overlap": true,
+        "margin": 3
+      },
+      "wash": {
+        "scale": 3.35,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "drinks": {
+        "scale": 1.75,
+        "density": 1,
+        "overlap": false,
+        "margin": 0
+      },
+      "snacks": {
+        "scale": 2.1,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      }
+    },
+    "frontPits": {
+      "motorhome": {
+        "scale": 2.55,
+        "density": 0.25,
+        "overlap": false,
+        "margin": 0
+      },
+      "camper": {
+        "scale": 3.1,
+        "density": 0.1,
+        "overlap": false,
+        "margin": 3
+      },
+      "frites": {
+        "scale": 2.9,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "wash": {
+        "scale": 2.05,
+        "density": 1,
+        "overlap": true,
+        "margin": 0
+      },
+      "tent": {
+        "scale": 3.1,
+        "density": 0.7,
+        "overlap": false,
+        "margin": 0
+      },
+      "booth": {
+        "scale": 2.9,
+        "density": 0.15,
+        "overlap": true,
+        "margin": 0
+      }
+    }
+  }
+}
